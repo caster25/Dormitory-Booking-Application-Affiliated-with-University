@@ -8,9 +8,6 @@ import 'package:dorm_app/features/admin/presentation/views/issue_list_pane.dart'
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// ตัวคุม Layout หลักของหน้า "ปัญหาที่แจ้งเข้ามา"
-/// - mobile: list → แตะแล้ว push หน้า detail
-/// - tablet: list | detail
 class IssueMasterDetailPage extends StatelessWidget {
   const IssueMasterDetailPage({super.key});
 

@@ -15,6 +15,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
+import 'package:dorm_app/core/security/field_cipher.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -63,7 +64,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final userData = userDoc.data()!;
     return UserProfile(
       email: userData['email'],
-      numphone: userData['numphone'],
+      numphone: FieldCipher.instance.decrypt(userData['numphone'], field: EncryptedFields.phone),
       username: userData['username'],
       fullname: userData['fullname'],
       profilePictureURL: userData['profilePictureURL'],
@@ -220,27 +221,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                     ),
-                    // ElevatedButton(
-                    //   onPressed: () {
-                    //     // นำผู้ใช้ไปยังหน้าจอการยืนยันตัวตน
-                    //     Navigator.push(
-                    //       context,
-                    //       MaterialPageRoute(
-                    //         builder: (context) =>
-                    //             EmailOtpVerificationScreen(), // ไปยังหน้าจอยืนยันตัวตน
-                    //       ),
-                    //     );
-                    //   },
-                    //   child: const Text('ยืนยันตัวตน'),
-                    //   style: ElevatedButton.styleFrom(
-                    //     foregroundColor: Colors.white,
-                    //     backgroundColor: Colors.blue, // สีข้อความของปุ่ม
-                    //     shape: RoundedRectangleBorder(
-                    //       borderRadius:
-                    //           BorderRadius.circular(8), // รูปทรงของปุ่ม
-                    //     ),
-                    //   ),
-                    // ),
 
                     CardWidget(
                       title: 'รายละเอียดหอพักของคุณ',

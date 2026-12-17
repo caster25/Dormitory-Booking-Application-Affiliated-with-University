@@ -1,12 +1,12 @@
 // ignore_for_file: use_build_context_synchronously
 
-
 import 'package:dorm_app/core/theme/app_colors.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
 import 'package:dorm_app/features/chat/presentation/views/owner_chat_page.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/security/field_cipher.dart';
 
 class ListOfBookings extends StatelessWidget {
   final String dormitoryId;
@@ -282,25 +282,10 @@ class ListOfBookings extends StatelessWidget {
                   'status': 'unread', // Mark as unread initially
                 });
 
-                DocumentSnapshot dormitorySnapshot = await FirebaseFirestore
-                    .instance
+                await FirebaseFirestore.instance
                     .collection('dormitories')
                     .doc(dormitoryId)
-                    .get();
-
-                if (dormitorySnapshot.exists) {
-                  Map<String, dynamic> dormitoryData =
-                      dormitorySnapshot.data() as Map<String, dynamic>;
-
-                  int availableRooms = dormitoryData['availableRooms'] ?? 0;
-                  availableRooms += 1; // เพิ่มจำนวนห้องว่างขึ้น 1
-
-                  // อัปเดตค่า availableRooms ใน Firestore
-                  await FirebaseFirestore.instance
-                      .collection('dormitories')
-                      .doc(dormitoryId)
-                      .update({'availableRooms': availableRooms});
-                }
+                    .update({'availableRooms': FieldValue.increment(1)});
 
                 // แสดงข้อความเมื่อปฏิเสธการจองเสร็จสิ้น
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -380,7 +365,7 @@ class ListOfBookings extends StatelessWidget {
                               ),
                               const SizedBox(height: 5),
                               TextWidget.buildText(text: 
-                                'เบอร์โทรศัพท์: ${booking['numphone'] ?? 'ไม่มีเบอร์'}',
+                                'เบอร์โทรศัพท์: ${FieldCipher.instance.decrypt(booking['numphone'], field: EncryptedFields.phone) ?? 'ไม่มีเบอร์'}',
                               ),
                               const SizedBox(height: 10),
                               Wrap(

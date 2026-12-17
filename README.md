@@ -91,6 +91,44 @@ features/<feature>/
 - หน้าย่อยที่ต้องส่ง object ไปด้วย ยังใช้ `Navigator.push(MaterialPageRoute(...))` ได้ตามปกติ
 - ถ้ายังไม่ได้ล็อกอินแล้วเปิดหน้าที่ต้องล็อกอิน ระบบจะ redirect ไป `/welcome`
 
+## ความปลอดภัย (`lib/core/security/`)
+
+| ข้อมูล | วิธีป้องกัน | หมายเหตุ |
+| --- | --- | --- |
+| รหัสผ่าน | ส่งตรงไป Firebase Auth ผ่าน HTTPS โดย Firebase hash ด้วย scrypt ฝั่ง server **ไม่ hash เองและไม่เก็บลง Firestore** | ถ้า hash เองฝั่งแอป ค่า hash จะกลายเป็นรหัสผ่านตัวใหม่ |
+| เปลี่ยนรหัสผ่าน | ต้องยืนยันรหัสเดิม (reauthenticate) และผ่าน `PasswordPolicy` (≥ 8 ตัว) | |
+| ข้อความแชท 1:1 | **E2E** ด้วย X25519 + HKDF + AES-256-GCM (`ChatEncryptionSession`) | server เห็นแค่ ciphertext / ถ้าอีกฝั่งยังไม่มี public key จะส่งแบบไม่เข้ารหัส (ดูได้จากไอคอนกุญแจ) / ถ้าลบแอปหรือเปลี่ยนเครื่อง จะอ่านข้อความเก่าไม่ได้ / แชทกลุ่มและรูปภาพยังไม่เข้ารหัส |
+| private key ของแชท | `SecureStorage` (Android Keystore / iOS Keychain) | ปิด `allowBackup` ไว้ ไม่ให้ key ติดไปกับ backup |
+| เบอร์โทร | AES-256-GCM ด้วย `FIELD_ENCRYPTION_KEY` (`FieldCipher`) | key อยู่ในแอป จึงกันได้แค่คนเปิดดู database ตรงๆ / ข้อมูลเก่าที่ยังเป็น plaintext อ่านได้ตามปกติ และจะถูกเข้ารหัสเมื่อมีการแก้ไข / **ถ้า key หาย ข้อมูลที่เข้ารหัสแล้วจะกู้คืนไม่ได้** |
+| chatRoomId | SHA-256 (`HashService`) | ใช้สูตรเดิม ห้องแชทเก่าใช้ต่อได้ |
+| ที่มาของ request | Firebase App Check (Play Integrity / App Attest) | ต้องตั้งค่าและกด Enforce ใน Console |
+| สิทธิ์อ่าน/เขียนข้อมูล | `firestore.rules`, `storage.rules` | **ยังเป็นฉบับร่าง** ต้องทดสอบด้วย `firebase emulators:start` ก่อน `firebase deploy --only firestore:rules,storage` |
+
+สร้าง `FIELD_ENCRYPTION_KEY` ใหม่: `dart run tool/generate_key.dart` (ทั้งทีมต้องใช้ key เดียวกัน)
+
+### App Check
+
+แอปจะเปิด App Check ตั้งแต่ตอนเริ่มทำงาน (`lib/core/security/app_check.dart`) และทุก request จะต้องมาจากแอปตัวจริงเท่านั้น
+
+1. Firebase Console > App Check > ลงทะเบียนแอป Android ด้วย **Play Integrity** (ใส่ SHA-256 ของ signing key) และแอป iOS ด้วย **App Attest**
+2. ตอนรัน debug ให้หาบรรทัด `debug secret` ใน log แล้วเอาไปเพิ่มที่ *Manage debug tokens*
+3. รอให้กราฟ *Verified requests* ใน Console ขึ้นเกือบ 100% แล้วค่อยกด **Enforce** ของ Firestore และ Storage
+
+### เงินและการจอง
+
+- ราคา, ค่ามัดจำ, ค่าน้ำ/ไฟ แก้ได้เฉพาะเจ้าของหอ และ rules จะตรวจให้ว่าเป็นตัวเลขที่ไม่ติดลบและไม่เกินเพดาน
+- การจองใช้ Firestore transaction (`updateDormitoryBooking`) ทำให้จองเกินจำนวนห้องไม่ได้ แม้หลายคนกดพร้อมกัน
+- rules บังคับว่าผู้ใช้ทั่วไปเปลี่ยนจำนวนห้องว่างได้ทีละ 1 ห้อง และต้องเป็นการจอง/ยกเลิกของตัวเองเท่านั้น
+- **ยังไม่มีการรับชำระเงินในแอป** ถ้าจะเพิ่ม ต้องทำผ่าน payment gateway และให้ server (Cloud Functions + webhook) เป็นคนยืนยันการชำระเงิน แอปห้ามเป็นคนกำหนดยอดเงินหรือตั้งสถานะ "ชำระแล้ว" เอง
+
+### Build release
+
+```bash
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define-from-file=.env
+```
+
+`--obfuscate` ทำให้แกะโค้ดยากขึ้นแต่ไม่ได้ซ่อน key ไว้ได้ ให้เก็บโฟลเดอร์ `build/symbols` ไว้ใช้แปลง stack trace ตอนแอป crash
+
 ## คำสั่งที่ใช้บ่อย
 
 ```bash

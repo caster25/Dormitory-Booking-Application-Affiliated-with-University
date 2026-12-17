@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 enum ScreenType { mobile, tablet }
 
-/// ขนาดหน้าจอ: mobile < 600, tablet >= 600
 abstract final class Breakpoints {
   static const double tablet = 600;
 

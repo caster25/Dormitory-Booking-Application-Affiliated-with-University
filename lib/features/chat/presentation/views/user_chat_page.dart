@@ -11,6 +11,8 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:dorm_app/core/widgets/full_screen_image.dart';
+import 'package:dorm_app/features/chat/data/datasources/chat_encryption_session.dart';
+import 'package:dorm_app/features/chat/presentation/widgets/encryption_badge.dart';
 
 class ChatScreen extends StatefulWidget {
   final String userId;
@@ -40,6 +42,9 @@ class _ChatScreenState extends State<ChatScreen> {
   String? dormitoryName; // เพิ่มตัวแปรนี้เพื่อเก็บชื่อหอพัก
   bool _isAtBottom = true;
   late TabController _tabController;
+  late final Future<ChatEncryptionSession?> _sessionFuture;
+  ChatEncryptionSession? _session;
+  late final Stream<QuerySnapshot> _messagesStream;
 
   @override
   void initState() {
@@ -47,6 +52,8 @@ class _ChatScreenState extends State<ChatScreen> {
     _getCurrentUser();
     _checkChatRoom();
     _getDormitoryName(); // เรียกใช้ฟังก์ชันนี้
+    _sessionFuture = _openEncryption();
+    _messagesStream = _buildMessagesStream();
     _focusNode.addListener(() {
       if (_focusNode.hasFocus) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -55,6 +62,44 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     });
     _scrollController.addListener(_handleScroll);
+  }
+
+  Future<ChatEncryptionSession?> _openEncryption() async {
+    final myUid = FirebaseAuth.instance.currentUser?.uid;
+    if (myUid == null) return null;
+    final dormitoryDoc = await FirebaseFirestore.instance
+        .collection('dormitories')
+        .doc(widget.dormitoryId)
+        .get();
+    final ownerUid = '${dormitoryDoc.data()?['submittedBy'] ?? widget.ownerId}';
+    final session = await ChatEncryptionSession.open(
+      myUid: myUid,
+      peerUid: ownerUid,
+      roomId: widget.chatRoomId,
+    );
+    if (mounted) setState(() => _session = session);
+    return session;
+  }
+
+  Stream<QuerySnapshot> _buildMessagesStream() {
+    return _messagesCollection
+        .doc(widget.chatRoomId)
+        .collection('messages')
+        .orderBy('createdAt')
+        .snapshots()
+        .asyncMap((snapshot) async {
+      final session = await _sessionFuture;
+      await session?.prepare(
+          snapshot.docs.map((d) => d.data()));
+      return snapshot;
+    });
+  }
+
+  Future<Map<String, dynamic>> _textPayload(String? text) async {
+    if (text == null || text.isEmpty) return {'text': ''};
+    final session = await _sessionFuture;
+    if (session == null || !session.canEncrypt) return {'text': text};
+    return session.encryptText(text);
   }
 
   Future<void> _getDormitoryName() async {
@@ -121,7 +166,7 @@ class _ChatScreenState extends State<ChatScreen> {
             .doc(widget.chatRoomId)
             .collection('messages')
             .add({
-          'text': text ?? '',
+          ...await _textPayload(text),
           'createdAt': Timestamp.now(),
           'senderId': currentUserId,
           'imageUrls': imageUrls ?? [],
@@ -182,17 +227,17 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final String currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
     return Scaffold(
-      appBar: buildAppBar(title: dormitoryName ?? '', context: context),
+      appBar: buildAppBar(
+        title: dormitoryName ?? '',
+        context: context,
+        actions: [EncryptionBadge(encrypted: _session?.canEncrypt ?? false)],
+      ),
       body: Builder(builder: (context) {
         return Column(
           children: [
             Expanded(
               child: StreamBuilder<QuerySnapshot>(
-                stream: _messagesCollection
-                    .doc(widget.chatRoomId)
-                    .collection('messages')
-                    .orderBy('createdAt')
-                    .snapshots(),
+                stream: _messagesStream,
                 builder: (context, AsyncSnapshot<QuerySnapshot> snapshot) {
                   if (!snapshot.hasData) {
                     return const Center(child: CircularProgressIndicator());
@@ -245,10 +290,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                       );
                                     }).toList(),
                                   ),
-                                if (message['text'] != null &&
-                                    message['text'].isNotEmpty)
+                                if (chatMessageText(_session, message)
+                                    .isNotEmpty)
                                   Text(
-                                    message['text'],
+                                    chatMessageText(_session, message),
                                     style: const TextStyle(
                                         color: Colors.black45, fontSize: 16.0),
                                   ),
@@ -320,7 +365,6 @@ class _ChatScreenState extends State<ChatScreen> {
         await FirebaseFirestore.instance.collection('users').doc(userId).get();
     return userDoc.data()?['username'] ?? 'Unknown';
   }
-
 
   void _showMessageOptions(
       BuildContext context, QueryDocumentSnapshot message) {

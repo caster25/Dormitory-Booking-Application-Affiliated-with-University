@@ -111,14 +111,6 @@ class NavigationDrawer extends StatelessWidget {
                     builder: (context) => const ProfileInfoPage(isOwner: false)),
               ),
             ),
-            // buildMenuItem(
-            //   context,
-            //   icon: Icons.settings,
-            //   text: 'การตั้งค่า',
-            //   onTap: () => Navigator.of(context).pushReplacement(
-            //     MaterialPageRoute(builder: (context) => const SettingsScreen()),
-            //   ),
-            // ),
             buildMenuItem(
               context,
               icon: Icons.logout,

@@ -1,9 +1,7 @@
 // ignore_for_file: use_build_context_synchronously, unnecessary_null_comparison, unused_field
 
-import 'dart:convert';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:crypto/crypto.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/features/dormitory/presentation/widgets/image_picker_row.dart';
 import 'package:dorm_app/features/dormitory/presentation/views/add_location_page.dart';
@@ -15,6 +13,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 // ignore: unused_import
 import 'package:path/path.dart' as path;
+import 'package:dorm_app/core/security/hash_service.dart';
 
 class DormitoryFormScreen extends StatefulWidget {
   const DormitoryFormScreen({super.key});
@@ -259,15 +258,11 @@ class _DormitoryFormScreenState extends State<DormitoryFormScreen> {
   }
 
   String _createChatRoomId(String userId, String ownerId) {
-    var bytes = utf8.encode('$userId$ownerId-room');
-    var digest = sha256.convert(bytes);
-    return digest.toString();
+    return HashService.sha256Hex('$userId$ownerId-room');
   }
 
   String _createChatGroupId(String userId, String ownerId) {
-    var bytes = utf8.encode('$userId$ownerId-group');
-    var digest = sha256.convert(bytes);
-    return digest.toString();
+    return HashService.sha256Hex('$userId$ownerId-group');
   }
 
   @override

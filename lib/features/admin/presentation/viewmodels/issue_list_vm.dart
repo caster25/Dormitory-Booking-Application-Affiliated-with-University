@@ -4,7 +4,6 @@ import 'package:dorm_app/features/admin/domain/entities/issue.dart';
 import 'package:dorm_app/features/admin/domain/repositories/issue_repository.dart';
 import 'package:flutter/foundation.dart';
 
-/// State + Controller ของหน้า Issue (ใช้ร่วมกันทั้งฝั่ง list และ detail)
 class IssueListViewModel extends ChangeNotifier {
   IssueListViewModel(this._repository) {
     _subscription = _repository.watchIssues().listen(

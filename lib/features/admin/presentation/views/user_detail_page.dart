@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:dorm_app/core/security/field_cipher.dart';
 
 class UserDetailsScreen extends StatelessWidget {
   final String userId; // user ที่ admin ต้องการแก้ไข
@@ -44,7 +45,7 @@ class UserDetailsScreen extends StatelessWidget {
               children: [
                 _buildDetailRow('Name', user['fullname'] ?? 'No Name'),
                 _buildDetailRow('Email', user['email'] ?? 'No Email'),
-                _buildDetailRow('Phone Number', user['numphone'] ?? 'No Phone'),
+                _buildDetailRow('Phone Number', FieldCipher.instance.decrypt(user['numphone'], field: EncryptedFields.phone) ?? 'No Phone'),
                 _buildDetailRow('Role', user['role'] ?? 'No Role'),
                 _buildDetailRow('Username', user['username'] ?? 'No Username'),
 
@@ -92,7 +93,8 @@ class UserDetailsScreen extends StatelessWidget {
     TextEditingController nameController =
         TextEditingController(text: user['fullname']);
     TextEditingController phoneController =
-        TextEditingController(text: user['numphone']);
+        TextEditingController(
+        text: FieldCipher.instance.decrypt(user['numphone'], field: EncryptedFields.phone));
     TextEditingController usernameController =
         TextEditingController(text: user['username']);
 
@@ -127,7 +129,7 @@ class UserDetailsScreen extends StatelessWidget {
                     .doc(userId)
                     .update({
                   'fullname': nameController.text,
-                  'numphone': phoneController.text,
+                  'numphone': FieldCipher.instance.encrypt(phoneController.text, field: EncryptedFields.phone),
                   'username': usernameController.text, // Update username
                 }).then((_) {
                   Navigator.of(context).pop();

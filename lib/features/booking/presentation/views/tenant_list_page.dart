@@ -7,7 +7,6 @@ import 'package:dorm_app/features/chat/presentation/views/owner_chat_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:dorm_app/features/dormitory/data/models/dormitory_model.dart';
 
 class ListOfTenants extends StatelessWidget {
   final String dormitoryId;
@@ -63,19 +62,10 @@ class ListOfTenants extends StatelessWidget {
       'tenants': FieldValue.arrayRemove([tenantId]),
     });
 
-    // อัปเดตจำนวนห้องว่าง
-    DocumentSnapshot dormitoriesSnapshot = await FirebaseFirestore.instance
-        .collection('dormitories')
-        .doc(dormitoryId)
-        .get();
-
-    Dormitory dormitory = Dormitory.fromFirestore(
-        dormitoriesSnapshot.data() as Map<String, dynamic>, dormitoryId);
-
     await FirebaseFirestore.instance
         .collection('dormitories')
         .doc(dormitoryId)
-        .update({'availableRooms': dormitory.availableRooms + 1});
+        .update({'availableRooms': FieldValue.increment(1)});
   }
 
   Future<bool> _verifyPassword(String password) async {

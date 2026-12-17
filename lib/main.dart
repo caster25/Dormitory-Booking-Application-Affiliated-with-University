@@ -1,16 +1,23 @@
 import 'package:dorm_app/core/config/env.dart';
 import 'package:dorm_app/core/router/app_router.dart';
+import 'package:dorm_app/core/security/app_check.dart';
 import 'package:dorm_app/core/theme/theme_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:dorm_app/features/chat/data/datasources/chat_key_store.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ค่า Firebase มาจาก .env (flutter run --dart-define-from-file=.env)
-  // ถ้าไม่ได้ตั้งไว้จะใช้ android/app/google-services.json แทน
   await Firebase.initializeApp(options: Env.firebaseOptions);
+
+  await activateAppCheck();
+
+  FirebaseAuth.instance.authStateChanges().listen((user) {
+    if (user != null) ChatKeyStore.instance.warmUp(user.uid);
+  });
 
   runApp(
     ChangeNotifierProvider(

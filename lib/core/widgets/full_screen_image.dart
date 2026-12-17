@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 
-/// หน้าดูรูปเต็มจอ ใช้ได้ทั้งรูปจาก URL และไฟล์ในเครื่อง
-/// (รวมของเดิม FullScreenImage / FullImageScreen / FullScreenImage(File))
 class FullScreenImage extends StatelessWidget {
   const FullScreenImage({super.key, this.imageUrl, this.file})
       : assert(imageUrl != null || file != null,
@@ -60,7 +58,6 @@ class FullScreenImage extends StatelessWidget {
   }
 }
 
-/// แสดงรูปใน Dialog (ใช้ในหน้าแชท)
 Future<void> showImageDialog(BuildContext context, String imageUrl) {
   return showDialog(
     context: context,
@@ -68,7 +65,6 @@ Future<void> showImageDialog(BuildContext context, String imageUrl) {
   );
 }
 
-/// แกลเลอรีเลื่อนดูหลายรูป
 class ImageGalleryViewer extends StatelessWidget {
   const ImageGalleryViewer({
     super.key,

@@ -1,0 +1,156 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && me().get('role', '') == 'admin';
+    }
+
+    function isOwnerRole() {
+      return signedIn() && me().get('role', '') == 'owner';
+    }
+
+    function active() {
+      return signedIn() && me().get('isBlocked', false) != true;
+    }
+
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role in ['user', 'owner']
+        && !('password' in request.resource.data);
+
+      allow update: if isAdmin()
+        || (active() && request.auth.uid == uid
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAny(['role', 'isBlocked', 'password']))
+        || (active() && isOwnerRole() && onlyChanges([
+              'bookedDormitory', 'currentDormitoryId', 'isStaying',
+              'chatRoomId', 'chatGroupId', 'notifications']));
+
+      allow delete: if isAdmin();
+    }
+
+    function moneyOk(d, field, max) {
+      return !(field in d) || (d[field] is number && d[field] >= 0 && d[field] <= max);
+    }
+
+    function validDormitory(d) {
+      return moneyOk(d, 'price', 1000000)
+        && moneyOk(d, 'securityDeposit', 1000000)
+        && moneyOk(d, 'monthlyRent', 1000000)
+        && moneyOk(d, 'maintenanceFee', 1000000)
+        && moneyOk(d, 'furnitureFee', 1000000)
+        && moneyOk(d, 'electricityRate', 1000)
+        && moneyOk(d, 'waterRate', 1000)
+        && moneyOk(d, 'totalRooms', 10000)
+        && moneyOk(d, 'availableRooms', 10000)
+        && (!('totalRooms' in d) || !('availableRooms' in d)
+            || d.availableRooms <= d.totalRooms);
+    }
+
+    function listOr(d, field) {
+      return d.get(field, []) is list ? d.get(field, []) : [];
+    }
+
+    function validOwnBookingChange() {
+      let uid = request.auth.uid;
+      let before = listOr(resource.data, 'usersBooked');
+      let after = listOr(request.resource.data, 'usersBooked');
+      let roomsBefore = resource.data.get('availableRooms', 0);
+      let roomsAfter = request.resource.data.get('availableRooms', 0);
+      let joining = !(uid in before) && (uid in after);
+      let leaving = (uid in before) && !(uid in after);
+      return before.toSet().difference([uid].toSet())
+               == after.toSet().difference([uid].toSet())
+        && ((joining && roomsAfter == roomsBefore - 1 && roomsAfter >= 0)
+            || (leaving && roomsAfter == roomsBefore + 1));
+    }
+
+    function validRating() {
+      let d = request.resource.data;
+      return d.get('rating', 0) is number
+        && d.get('rating', 0) >= 0 && d.get('rating', 0) <= 5
+        && d.get('reviewCount', 0) is int && d.get('reviewCount', 0) >= 0;
+    }
+
+    match /dormitories/{dormId} {
+      allow read: if signedIn();
+
+      allow create: if active() && isOwnerRole()
+        && request.resource.data.submittedBy == request.auth.uid
+        && validDormitory(request.resource.data);
+
+      allow update: if isAdmin()
+        || (active() && resource.data.submittedBy == request.auth.uid
+            && request.resource.data.submittedBy == request.auth.uid
+            && validDormitory(request.resource.data))
+        || (active() && onlyChanges(['availableRooms', 'usersBooked', 'chatRoomId'])
+            && validOwnBookingChange())
+        || (active() && onlyChanges(['rating', 'reviewCount']) && validRating());
+
+      allow delete: if isAdmin()
+        || (active() && resource.data.submittedBy == request.auth.uid);
+    }
+
+    match /chatRooms/{roomId} {
+      allow read, create, update: if active();
+      allow delete: if isAdmin();
+    }
+
+    match /chatGroups/{groupId} {
+      allow read, create, update: if active();
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{roomId} {
+      allow read: if signedIn();
+      allow create: if active() && request.resource.data.senderId == request.auth.uid;
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if signedIn();
+        allow create: if active() && request.resource.data.senderId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isAdmin() || resource.data.senderId == request.auth.uid;
+      }
+    }
+
+    match /notifications/{id} {
+      allow read: if signedIn();
+      allow create: if active();
+      allow update: if active() && onlyChanges(['status']);
+      allow delete: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if signedIn();
+      allow create: if active();
+      allow update, delete: if isAdmin()
+        || (active() && (reviewId == request.auth.uid
+                         || resource.data.get('userId', '') == request.auth.uid));
+    }
+
+    match /issues/{issueId} {
+      allow create: if active() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+  }
+}

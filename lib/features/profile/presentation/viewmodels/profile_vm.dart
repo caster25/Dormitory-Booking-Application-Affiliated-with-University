@@ -5,8 +5,6 @@ import 'package:dorm_app/features/profile/data/datasources/user_remote_datasourc
 import 'package:dorm_app/features/profile/data/models/user_profile_model.dart';
 import 'package:flutter/foundation.dart';
 
-/// State + Controller ของหน้าข้อมูลส่วนตัว (ใช้ร่วมกันทั้ง user และ owner)
-/// ฟังข้อมูลแบบ realtime → แก้ไขเสร็จแล้วกลับมาจะเห็นข้อมูลใหม่ทันที
 class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel({required this.userId, FirestoreServiceUser? dataSource})
       : _dataSource = dataSource ?? FirestoreServiceUser() {

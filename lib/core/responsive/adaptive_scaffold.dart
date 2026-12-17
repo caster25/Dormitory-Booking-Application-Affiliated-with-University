@@ -1,11 +1,6 @@
 import 'package:dorm_app/core/responsive/breakpoints.dart';
 import 'package:flutter/material.dart';
 
-/// Layout กลางสำหรับ Master-Detail
-///
-/// - mobile: แสดงเฉพาะ [master] (ฝั่ง list) — ตอนเลือก item ให้ push หน้า detail เอง
-///   (เช็คด้วย [AdaptiveScaffold.isSplit])
-/// - tablet: แสดง [master] | [detail] คู่กัน ถ้ายังไม่ได้เลือกจะแสดง [emptyDetail]
 class AdaptiveScaffold extends StatelessWidget {
   const AdaptiveScaffold({
     super.key,
@@ -22,7 +17,6 @@ class AdaptiveScaffold extends StatelessWidget {
   final double masterWidth;
   final Widget emptyDetail;
 
-  /// true เมื่อหน้าจอกว้างพอจะแสดง master และ detail พร้อมกัน
   static bool isSplit(BuildContext context) => Breakpoints.isTablet(context);
 
   @override

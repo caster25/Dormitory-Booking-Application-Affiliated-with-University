@@ -15,33 +15,33 @@ class FirestoreServiceUser {
         .get();
   }
 
-  Future<void> updateUserData (String userId, Map<String, dynamic> data) async {
+  Future<void> updateUserData(String userId, Map<String, dynamic> data) async {
     try {
-      
-    await FirebaseFirestore.instance
-           .collection('users')
-           .doc(userId)
-           .update(data);
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .update(data);
     } catch (e) {
       print(e);
     }
   }
-  
-  // อัปเดตข้อมูลหอพักหลังการจอง
-  Future<void> updateDormitoryBooking(String dormitoryId, String userId,
-      int availableRooms, String chatRoomId) async {
-    try {
-      await FirebaseFirestore.instance
-          .collection('dormitories')
-          .doc(dormitoryId)
-          .update({
-        'availableRooms': availableRooms - 1,
+
+  Future<void> updateDormitoryBooking(
+      String dormitoryId, String userId, String chatRoomId) async {
+    final ref =
+        FirebaseFirestore.instance.collection('dormitories').doc(dormitoryId);
+    await FirebaseFirestore.instance.runTransaction((tx) async {
+      final data = (await tx.get(ref)).data() ?? const {};
+      final usersBooked = List<dynamic>.from(data['usersBooked'] ?? const []);
+      if (usersBooked.contains(userId)) return;
+      final available = (data['availableRooms'] as num?)?.toInt() ?? 0;
+      if (available <= 0) throw const NoRoomsAvailableException();
+      tx.update(ref, {
+        'availableRooms': available - 1,
         'usersBooked': FieldValue.arrayUnion([userId]),
         'chatRoomId': FieldValue.arrayUnion([chatRoomId]),
       });
-    } catch (e) {
-      print('Error updating dormitory booking: $e');
-    }
+    });
   }
 
   // อัปเดตข้อมูลผู้ใช้หลังการจอง
@@ -163,4 +163,11 @@ class FirestoreServiceUser {
       throw Exception('Failed to update dormitory reviews.');
     }
   }
+}
+
+class NoRoomsAvailableException implements Exception {
+  const NoRoomsAvailableException();
+
+  @override
+  String toString() => 'หอพักนี้ไม่มีห้องว่างแล้ว';
 }

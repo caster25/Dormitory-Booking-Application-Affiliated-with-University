@@ -1,10 +1,11 @@
+import 'package:dorm_app/core/security/field_cipher.dart';
+
 class UserProfile {
   String? idusers;
   String? email;
   String? username;
   String? fullname;
   String? numphone;
-  String? password;
   String? role;
   String? profilePictureURL;
   String? bookedDormitory; // เพิ่มฟิลด์ bookedDormitory
@@ -18,7 +19,6 @@ class UserProfile {
     this.username,
     this.fullname,
     this.numphone,
-    this.password,
     this.role,
     this.profilePictureURL,
     this.bookedDormitory,
@@ -32,9 +32,8 @@ class UserProfile {
       idusers: map['iduser'] as String?, // ตรวจสอบการตั้งชื่อให้ตรงกัน
       email: map['email'] as String?,
       username: map['username'] as String?,
-      password: map['password'] as String?,
       fullname: map['fullname'] as String?,
-      numphone: map['numphone'] as String?,
+      numphone: FieldCipher.instance.decrypt(map['numphone'], field: EncryptedFields.phone),
       role: map['role'] as String?,
       profilePictureURL: map['profilePictureURL'] as String?,
       bookedDormitory: map['bookedDormitory'] as String?, // เพิ่มการดึงค่า bookedDormitory
@@ -49,9 +48,8 @@ class UserProfile {
       'iduser': idusers,
       'email': email,
       'username': username,
-      'password': password,
       'fullname': fullname,
-      'numphone': numphone,
+      'numphone': FieldCipher.instance.encrypt(numphone, field: EncryptedFields.phone),
       'role': role,
       'profilePictureURL': profilePictureURL,
       'bookedDormitory': bookedDormitory,

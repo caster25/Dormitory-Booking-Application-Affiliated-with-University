@@ -9,8 +9,8 @@ import 'package:dorm_app/features/auth/data/datasources/auth_remote_datasource.d
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:dorm_app/core/security/password_policy.dart';
 
-/// หน้าสมัครสมาชิก (รวมของเดิม RegisterScreen ของผู้ใช้ และ RegisterownerScreen ของเจ้าของหอ)
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key, required this.role});
 
@@ -210,15 +210,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       },
                     ),
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'กรุณากรอกรหัสผ่าน';
-                    }
-                    if (value.length < 8) {
-                      return 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร';
-                    }
-                    return null;
-                  },
+                  validator: PasswordPolicy.validate,
                 ),
                 const SizedBox(height: 25),
                 TextFormField(

@@ -5,8 +5,8 @@ import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/core/widgets/button_widget.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:dorm_app/core/security/field_cipher.dart';
 
-/// หน้าแก้ไขข้อมูลส่วนตัว (ใช้ร่วมกันทั้ง user และ owner)
 class EditProfilePage extends StatefulWidget {
   final String userId;
 
@@ -45,7 +45,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         var userData = userDoc.data() as Map<String, dynamic>;
         originalName = userData['username'] ?? '';
         originalFullName = userData['fullname'] ?? '';
-        originalPhone = userData['numphone'] ?? '';
+        originalPhone = FieldCipher.instance.decrypt(userData['numphone'], field: EncryptedFields.phone) ?? '';
 
         nameController.text = originalName;
         fullNameController.text = originalFullName;
@@ -131,7 +131,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           .update({
         'username': nameController.text,
         'fullname': fullNameController.text,
-        'numphone': phoneController.text,
+        'numphone': FieldCipher.instance.encrypt(phoneController.text, field: EncryptedFields.phone),
       });
       _showSuccessDialog();
     } catch (error) {

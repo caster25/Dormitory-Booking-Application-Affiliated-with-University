@@ -160,12 +160,6 @@ class UserListScreen extends StatelessWidget {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // IconButton(
-                        //   icon: const Icon(Icons.block),
-                        //   onPressed: () {
-                        //     _showBlockConfirmationDialog(context, user.id); // Show block confirmation dialog
-                        //   },
-                        // ),
                         IconButton(
                           icon: const Icon(Icons.delete),
                           onPressed: () {

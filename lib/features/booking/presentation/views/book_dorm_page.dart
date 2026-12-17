@@ -220,7 +220,7 @@ class _BookDormState extends State<BookDorm> {
       });
       await firestoreServiceDorm.updateDormitory(bookedDormitoryId, {
         'availableRooms': FieldValue.increment(1),
-        'usersBooked': null,
+        'usersBooked': FieldValue.arrayRemove([widget.userId]),
       });
 
       await FirebaseFirestore.instance.collection('notifications').add({

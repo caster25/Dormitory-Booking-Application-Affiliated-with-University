@@ -1,11 +1,9 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:crypto/crypto.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
 import 'package:dorm_app/features/profile/data/datasources/user_remote_datasource.dart';
@@ -16,6 +14,8 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:dorm_app/core/security/field_cipher.dart';
+import 'package:dorm_app/core/security/hash_service.dart';
 
 class DormallDetailScreen extends StatefulWidget {
   final String dormId;
@@ -108,16 +108,12 @@ class _DormallDetailScreenState extends State<DormallDetailScreen> {
   }
 
   String _createChatRoomId(String userId, String ownerId) {
-    var bytes = utf8.encode('$userId$ownerId');
-    var digest = sha256.convert(bytes);
-    return digest.toString();
+    return HashService.sha256Hex('$userId$ownerId');
   }
 
   // ignore: unused_element
   String _createChatGroupId(String userId, String ownerId) {
-    var bytes = utf8.encode('$userId$ownerId');
-    var digest = sha256.convert(bytes);
-    return digest.toString();
+    return HashService.sha256Hex('$userId$ownerId');
   }
 
   Future<void> _bookDormitory(
@@ -225,30 +221,27 @@ class _DormallDetailScreenState extends State<DormallDetailScreen> {
               TextButton(
                 onPressed: () async {
                   Navigator.of(context).pop(); // Close dialog if confirmed
-                  showDialog(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: TextWidget.buildText(text: 'การจองสำเร็จ'),
-                      content: TextWidget.buildText(text: 
-                          'คุณได้จองหอพักเรียบร้อยแล้ว\nรอการยืนยันจากเจ้าของหอพัก\nหรือทำการติดต่อกับเจ้าของหอพัก'),
-                      actions: [
-                        TextButton(
-                          onPressed: () {
-                            Navigator.of(context).pop(); // Close dialog
-                          },
-                          child: TextWidget.buildText(text: 'ตกลง'),
-                        ),
-                      ],
-                    ),
-                  );
 
                   // Create chatGroupId and chatRoomId
                   String chatGroupId = dormitorySnapshot.get('chatGroupId');
                   String chatRoomId = _createChatRoomId(userId, dormitoryId);
 
-                  // Update dormitory data
-                  await firestoreServiceUser.updateDormitoryBooking(
-                      dormitoryId, userId, availableRooms, chatRoomId);
+                  try {
+                    await firestoreServiceUser.updateDormitoryBooking(
+                        dormitoryId, userId, chatRoomId);
+                  } on NoRoomsAvailableException {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: TextWidget.buildText(
+                            text: 'ขออภัย ห้องเพิ่งเต็มไปเมื่อสักครู่')));
+                    return;
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: TextWidget.buildText(
+                            text: 'เกิดข้อผิดพลาดในการจองหอพัก')));
+                    return;
+                  }
 
                   // Update user data with booking information
                   await firestoreServiceUser.updateUserBooking(
@@ -265,6 +258,23 @@ class _DormallDetailScreenState extends State<DormallDetailScreen> {
                   // Update user's notification field to track the notification
                   await firestoreServiceUser.updateUserNotifications(
                       userId, dormitoryId);
+
+                  if (!context.mounted) return;
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: TextWidget.buildText(text: 'การจองสำเร็จ'),
+                      content: TextWidget.buildText(
+                          text:
+                              'คุณได้จองหอพักเรียบร้อยแล้ว\nรอการยืนยันจากเจ้าของหอพัก\nหรือทำการติดต่อกับเจ้าของหอพัก'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: TextWidget.buildText(text: 'ตกลง'),
+                        ),
+                      ],
+                    ),
+                  );
                 },
                 child: TextWidget.buildText(text: 'ยืนยัน'),
               ),
@@ -383,10 +393,6 @@ class _DormallDetailScreenState extends State<DormallDetailScreen> {
                                 // Dormitory Name
                                 TextWidget.buildText( text: 
                                   dormitory['name'] ?? 'ไม่มีชื่อ',fontSize: 24, isBold: true
-                                  // style: Theme.of(context)
-                                  //     .textTheme
-                                  //     .headlineMedium
-                                  //     ?.copyWith(fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 10),
 
@@ -483,7 +489,7 @@ class _DormallDetailScreenState extends State<DormallDetailScreen> {
 
                                           ),
                                           TextWidget.buildText( text: 
-                                            'เบอร์โทร: ${ownerData?['numphone'] ?? 'ไม่พบข้อมูล'}',
+                                            'เบอร์โทร: ${FieldCipher.instance.decrypt(ownerData?['numphone'], field: EncryptedFields.phone) ?? 'ไม่พบข้อมูล'}',
 
                                           ),
                                         ],

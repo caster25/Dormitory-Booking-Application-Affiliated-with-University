@@ -8,7 +8,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// หน้าข้อมูลส่วนตัว (รวมของเดิม UserScreen ของผู้ใช้ และ ProfileOwner ของเจ้าของหอ)
 class ProfileInfoPage extends StatelessWidget {
   const ProfileInfoPage({super.key, required this.isOwner});
 

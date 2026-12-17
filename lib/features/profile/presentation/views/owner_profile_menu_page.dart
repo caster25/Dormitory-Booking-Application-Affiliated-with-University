@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
+import 'package:dorm_app/core/security/field_cipher.dart';
 
 class Profileowner extends StatefulWidget {
   const Profileowner({super.key});
@@ -61,7 +62,7 @@ class _ProfileownerState extends State<Profileowner> {
     final userData = userDoc.data()!;
     return UserProfile(
       email: userData['email'],
-      numphone: userData['numphone'],
+      numphone: FieldCipher.instance.decrypt(userData['numphone'], field: EncryptedFields.phone),
       username: userData['username'],
       fullname: userData['fullname'],
       profilePictureURL: userData['profilePictureURL'],

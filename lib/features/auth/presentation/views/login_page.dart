@@ -31,7 +31,6 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // Firebase ถูก initialize แล้วใน main.dart
   final Future<FirebaseApp> firebase = Future.value(Firebase.app());
   final formKey = GlobalKey<FormState>();
   final TextEditingController emailController = TextEditingController();

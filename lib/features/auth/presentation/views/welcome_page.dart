@@ -58,7 +58,6 @@ class IndexScreen extends StatelessWidget {
                 backgroundColor: Colors.purple,
                 fontcolor: Colors.white,
               ),
-              // ปุ่มล็อกอินบัญชีทดสอบ: แสดงเฉพาะ debug build และต้องตั้งค่าไว้ใน .env
               if (kDebugMode && Env.hasTestUser)
                 _TestLoginButton(
                   label: 'testuser',

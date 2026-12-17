@@ -1,4 +1,3 @@
-/// ปัญหาที่ผู้ใช้/เจ้าของหอแจ้งเข้ามา (Pure Dart — ไม่ผูกกับ Firestore)
 class Issue {
   const Issue({
     required this.id,

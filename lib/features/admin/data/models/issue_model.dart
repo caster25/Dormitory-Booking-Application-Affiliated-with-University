@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dorm_app/features/admin/domain/entities/issue.dart';
 
-/// DTO: แปลงเอกสาร `issues/{id}` จาก Firestore เป็น [Issue]
 class IssueModel extends Issue {
   const IssueModel({
     required super.id,

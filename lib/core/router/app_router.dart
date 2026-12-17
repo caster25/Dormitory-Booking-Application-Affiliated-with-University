@@ -11,8 +11,6 @@ import 'package:dorm_app/features/home/presentation/views/user_home_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 
-/// path ของทุกหน้าระดับบน ใช้กับ `context.go(...)` / `context.push(...)`
-/// (หน้าย่อยที่ต้องส่ง object ไปด้วย ยังใช้ Navigator.push ได้ตามปกติ)
 abstract final class AppRoutes {
   static const root = '/';
   static const welcome = '/welcome';
@@ -30,7 +28,6 @@ abstract final class AppRoutes {
   static bool isPublic(String location) =>
       _public.contains(location) || location.startsWith('$welcome/');
 
-  /// หน้าแรกตาม role ของผู้ใช้
   static String? homeForRole(String? role) => switch (role) {
         'owner' => ownerHome,
         'user' => userHome,
@@ -49,7 +46,6 @@ final appRouter = GoRouter(
     return null;
   },
   routes: [
-    // ตรวจสถานะล็อกอิน + role แล้วแสดงหน้าที่เหมาะสม
     GoRoute(path: AppRoutes.root, builder: (_, __) => const LoginService()),
     GoRoute(
       path: AppRoutes.welcome,

@@ -14,7 +14,6 @@ if (localPropertiesFile.exists()) {
     }
 }
 
-// อ่านค่า secret จาก .env ที่ root ของโปรเจค (ไฟล์เดียวกับที่ Flutter ใช้)
 def dotEnv = new Properties()
 def dotEnvFile = rootProject.file('../.env')
 if (dotEnvFile.exists()) {

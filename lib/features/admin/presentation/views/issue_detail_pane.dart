@@ -4,9 +4,6 @@ import 'package:dorm_app/core/widgets/text_widget.dart';
 import 'package:dorm_app/features/admin/domain/entities/issue.dart';
 import 'package:flutter/material.dart';
 
-/// ฝั่ง Detail: รายละเอียดปัญหา
-/// - tablet: ใช้เป็น pane ด้านขวาของ [IssueMasterDetailPage]
-/// - mobile: push ผ่าน [IssueDetailPane.route] (ห่อด้วย Scaffold + AppBar)
 class IssueDetailPane extends StatelessWidget {
   const IssueDetailPane({required this.issue, super.key});
 
