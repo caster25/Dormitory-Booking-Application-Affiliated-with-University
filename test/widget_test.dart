@@ -1,3 +1,4 @@
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/responsive/adaptive_scaffold.dart';
 import 'package:dorm_app/core/responsive/breakpoints.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +19,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       return tester.pumpWidget(MaterialApp(
+        locale: const Locale('th'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: AdaptiveScaffold(
           master: const Text('master'),
           detail: detail,

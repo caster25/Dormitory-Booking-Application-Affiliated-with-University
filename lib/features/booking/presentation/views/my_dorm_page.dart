@@ -1,252 +1,180 @@
-// ignore_for_file: use_build_context_synchronously, no_leading_underscores_for_local_identifiers
-
+import 'package:dorm_app/core/base/base_page.dart';
 import 'package:dorm_app/core/theme/app_colors.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
-import 'package:dorm_app/features/profile/data/datasources/user_remote_datasource.dart';
-import 'package:dorm_app/features/dormitory/data/datasources/dormitory_remote_datasource.dart';
+import 'package:dorm_app/features/booking/presentation/viewmodels/my_dorm_vm.dart';
+import 'package:dorm_app/features/chat/data/datasources/chat_remote_datasource.dart';
+import 'package:dorm_app/core/l10n/dorm_labels.dart';
+import 'package:dorm_app/features/chat/presentation/chat_l10n.dart';
 import 'package:dorm_app/features/chat/presentation/views/user_chat_page.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 
-class DormitoryDetailsScreen extends StatefulWidget {
+class DormitoryDetailsScreen extends BasePage<MyDormViewModel> {
   final String userId;
 
   const DormitoryDetailsScreen({super.key, required this.userId});
 
   @override
-  State<DormitoryDetailsScreen> createState() => _DormitoryDetailsScreenState();
-}
+  MyDormViewModel createViewModel(BuildContext context) =>
+      MyDormViewModel(userId: userId);
 
-class _DormitoryDetailsScreenState extends State<DormitoryDetailsScreen> {
-  final TextEditingController _currentDormController = TextEditingController();
-  final TextEditingController _previousDormController = TextEditingController();
-  final FirebaseServiceDorm firestoreServiceDorm = FirebaseServiceDorm();
-  final FirestoreServiceUser firestoreServiceUser = FirestoreServiceUser();
-
-  bool isLoading = true; // แสดงสถานะการโหลด
-  String? currentDormitoryId; // เก็บ currentDormitoryId ถ้ามี
-  String? previousDormitoryName; // ชื่อหอพักที่เคยพัก
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchDormitoryDetails(); // ดึงข้อมูลหอพักของผู้ใช้
-  }
-
-  Future<void> _fetchDormitoryDetails() async {
+  Future<void> _navigateToChat(
+    BuildContext context,
+    MyDormViewModel vm,
+    String ownerId, {
+    bool isGroupChat = false,
+  }) async {
+    final dormitoryId = vm.currentDormitoryId!;
     try {
-      DocumentSnapshot userDoc =
-          await firestoreServiceUser.getUserData(widget.userId);
-
-      if (userDoc.exists) {
-        Map<String, dynamic>? userData =
-            userDoc.data() as Map<String, dynamic>?;
-
-        if (userData != null) {
-          currentDormitoryId = userData['currentDormitoryId'];
-          previousDormitoryName = userData['previousDormitory'];
-
-          if (currentDormitoryId != null) {
-            DocumentSnapshot dormitoryDoc = await FirebaseFirestore.instance
-                .collection('dormitories')
-                .doc(currentDormitoryId)
-                .get();
-
-            if (dormitoryDoc.exists) {
-              Map<String, dynamic>? dormitoryData =
-                  dormitoryDoc.data() as Map<String, dynamic>?;
-
-              if (dormitoryData != null) {
-                _currentDormController.text =
-                    dormitoryData['name'] ?? 'ไม่พบชื่อหอพัก';
-              }
-            }
-          }
-
-          if (previousDormitoryName != null) {
-            _previousDormController.text = previousDormitoryName!;
-          }
-        }
-      }
-    } catch (e) {
-      print('Error fetching dormitory details: $e');
-    } finally {
-      setState(() {
-        isLoading = false; // เมื่อโหลดเสร็จแล้ว เปลี่ยนสถานะเป็นไม่โหลด
-      });
-    }
-  }
-
-  void _navigateToChat(String dormitoryId, String ownerId,
-    {bool isGroupChat = false}) async {
-  // Get user data from Firestore
-  DocumentSnapshot userSnapshot =
-      await firestoreServiceUser.getUserData(widget.userId);
-
-  if (userSnapshot.exists) {
-    Map<String, dynamic>? userData =
-        userSnapshot.data() as Map<String, dynamic>?;
-
-    List<dynamic>? userChatRoomIds = userData?['chatRoomId'];
-
-    if (userChatRoomIds != null && userChatRoomIds.isNotEmpty) {
-      DocumentSnapshot dormitorySnapshot =
-          await firestoreServiceDorm.getOwnerDataOnce(dormitoryId);
-
-      if (dormitorySnapshot.exists) {
-        Map<String, dynamic>? dormitoryData =
-            dormitorySnapshot.data() as Map<String, dynamic>?;
-
-        List<dynamic>? dormitoryChatRoomIds = dormitoryData?['chatRoomId'];
-        String? chatId;
-
-        if (isGroupChat) {
-          chatId = dormitoryData?['chatGroupId']; // Assuming chatGroupId exists
-        } else {
-          // Find the matching chatRoomId
-          for (var chatRoomId in userChatRoomIds) {
-            if (dormitoryChatRoomIds?.contains(chatRoomId) == true) {
-              chatId = chatRoomId;
-              break;
-            }
-          }
-        }
-
-        if (chatId != null) {
-          // Navigate to the chat screen
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ChatScreen(
-                userId: widget.userId,
-                ownerId: ownerId,
-                chatRoomId: chatId!,
-                dormitoryId: dormitoryId,
-              ),
-            ),
-          );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('ยังไม่มีการสนทนาในห้องนี้')),
-          );
-        }
-      } else {
+      final chatId = await vm.findChatId(isGroupChat: isGroupChat);
+      if (!context.mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ChatScreen(
+            userId: userId,
+            ownerId: ownerId,
+            chatRoomId: chatId,
+            dormitoryId: dormitoryId,
+          ),
+        ),
+      );
+    } on ChatLookupException catch (e) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ไม่พบข้อมูลหอพัก')),
+          SnackBar(content: Text(context.l10n.chatLookupMessage(e))),
         );
       }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ยังไม่มีการสนทนาในห้องนี้')),
-      );
-    }
-  } else {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('ไม่พบข้อมูลผู้ใช้')),
-    );
-  }
-}
-
-
-  void _showDormitoryDetails(String dormitoryId) async {
-    // ดึงข้อมูลหอพักจาก Firebase
-    DocumentSnapshot dormitorySnapshot =
-        await firestoreServiceDorm.getOwnerDataOnce(dormitoryId);
-
-    if (dormitorySnapshot.exists) {
-      var dormitoryData = dormitorySnapshot.data() as Map<String, dynamic>;
-
-      // ดึงข้อมูลภาพจาก Array
-      List<dynamic> imageUrls = dormitoryData['imageUrl'] ?? [];
-
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: TextWidget.buildText(text: 'รายละเอียดหอพัก: ${dormitoryData['name']}',fontSize: 24, isBold: true),
-            content: SizedBox(
-              width: double.maxFinite, // กำหนดความกว้างให้เต็มที่
-              child: Column(
-                mainAxisSize: MainAxisSize.min, // ปรับให้มีขนาดตามเนื้อหา
-                children: <Widget>[
-                  TextWidget.buildText(text: 'ที่อยู่: ${dormitoryData['address']}'),
-                  TextWidget.buildText(text: 
-                      'จำนวนห้องว่าง: ${dormitoryData['availableRooms']} ห้อง'),
-                  TextWidget.buildText(text: 'จำนวนห้องทั้งหมด: ${dormitoryData['totalRooms']} ห้อง' ),
-                  TextWidget.buildText(text: 'ประเภทหอพัก: ${dormitoryData['dormType']}'),
-                  TextWidget.buildText(text: 'ราคาห้องพัก: ${dormitoryData['price']} บาท/เทอม'),
-                  TextWidget.buildText(text: 'เงินประกัน: ${dormitoryData['securityDeposit']} บาท'),
-                  TextWidget.buildText(text: 'ค่าบำรุงรักษา: ${dormitoryData['furnitureFee']} บาท'),
-                  TextWidget.buildText(text: 'ค่าไฟ: ${dormitoryData['electricityRate']} บาท/หน่วย'),
-                  TextWidget.buildText(text: 'ค่าน้ำ: ${dormitoryData['waterRate']} บาท/หน่วย'),
-                  TextWidget.buildText(text: 'ประเภทห้อง: ${dormitoryData['roomType']}'),
-                  TextWidget.buildText(text: 'จำนวนผู้อาศัย: ${dormitoryData['occupants']} คน'),
-                  TextWidget.buildText(text: 'กฎของหอพัก: ${dormitoryData['rule']}'),
-                  TextWidget.buildText(text: 'อุปกรณ์ในห้อง: ${dormitoryData['equipment']}'),
-
-                  // ใช้ PageView เพื่อแสดงภาพทั้งหมด
-                  // ignore: sized_box_for_whitespace
-                  Container(
-                    height: 200, // กำหนดความสูงของภาพ
-                    child: PageView.builder(
-                      itemCount: imageUrls.length,
-                      itemBuilder: (context, index) {
-                        return Image.network(
-                          imageUrls[index],
-                          fit: BoxFit.cover,
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: <Widget>[
-              TextButton(
-                child: TextWidget.buildText(text: 'ปิด'),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-              ),
-            ],
-          );
-        },
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: TextWidget.buildText(text: 'ไม่พบข้อมูลหอพัก')),
-      );
     }
   }
 
-// ในฟังก์ชัน _showReviewDialog
-  void _showReviewDialog(String dormitoryId) {
-    TextEditingController reviewController = TextEditingController();
-    double rating = 0;
+  Future<void> _showDormitoryDetails(
+      BuildContext context, MyDormViewModel vm, String dormitoryId) async {
+    final l10n = context.l10n;
+    final dormitoryData = await vm.fetchDormitory(dormitoryId);
+    if (!context.mounted) return;
 
-    // ดึง userId จาก Firebase Authentication
-    final String? userId = FirebaseAuth.instance.currentUser?.uid;
-
-    if (userId == null) {
-      print('ไม่สามารถดึง userId ได้ ผู้ใช้ยังไม่ได้ล็อกอิน');
+    if (dormitoryData == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: TextWidget.buildText(text: l10n.dormNotFound)),
+      );
       return;
     }
+
+    // ดึงข้อมูลภาพจาก Array
+    final List<dynamic> imageUrls = dormitoryData['imageUrl'] ?? [];
 
     showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('เขียนรีวิว'),
+          title: TextWidget.buildText(
+              text: l10n.dormDetailTitleWithName(dormitoryData['name'] ?? ''),
+              fontSize: 24,
+              isBold: true),
+          content: SizedBox(
+            width: double.maxFinite, // กำหนดความกว้างให้เต็มที่
+            child: Column(
+              mainAxisSize: MainAxisSize.min, // ปรับให้มีขนาดตามเนื้อหา
+              children: <Widget>[
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelAddress, dormitoryData['address'] ?? '-')),
+                TextWidget.buildText(
+                    text:
+                        l10n.labelValue(l10n.labelAvailableRooms,
+                        l10n.unitRooms(dormitoryData['availableRooms'] ?? 0))),
+                TextWidget.buildText(
+                    text:
+                        l10n.labelValue(l10n.labelTotalRooms,
+                        l10n.unitRooms(dormitoryData['totalRooms'] ?? 0))),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelDormType,
+                        l10n.dormTypeName(dormitoryData['dormType']))),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelPrice,
+                        l10n.unitBahtPerTerm(context.formatNumber(dormitoryData['price'])))),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelSecurityDeposit,
+                        l10n.unitBaht(context.formatNumber(dormitoryData['securityDeposit'])))),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelFurnitureFee,
+                        l10n.unitBaht(context.formatNumber(dormitoryData['furnitureFee'])))),
+                TextWidget.buildText(
+                    text:
+                        l10n.labelValue(l10n.labelElectricity,
+                        l10n.unitBahtPerUnit(dormitoryData['electricityRate'] ?? '-'))),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelWater,
+                        l10n.unitBahtPerUnit(dormitoryData['waterRate'] ?? '-'))),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelRoomType,
+                        l10n.roomTypeName(dormitoryData['roomType']))),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelResidents,
+                        l10n.unitPeople(dormitoryData['occupants'] ?? '-'))),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelRules, dormitoryData['rule'] ?? '-')),
+                TextWidget.buildText(
+                    text: l10n.labelValue(l10n.labelEquipment, dormitoryData['equipment'] ?? '-')),
+
+                // ใช้ PageView เพื่อแสดงภาพทั้งหมด
+                SizedBox(
+                  height: 200, // กำหนดความสูงของภาพ
+                  child: PageView.builder(
+                    itemCount: imageUrls.length,
+                    itemBuilder: (context, index) {
+                      return Image.network(
+                        imageUrls[index],
+                        fit: BoxFit.cover,
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: TextWidget.buildText(text: l10n.commonClose),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showReviewDialog(
+      BuildContext context, MyDormViewModel vm, String dormitoryId) {
+    final reviewController = TextEditingController();
+    double rating = 0;
+
+    // ดึง userId จาก Firebase Authentication
+    final String? reviewerId = vm.signedInUserId;
+
+    if (reviewerId == null) {
+      debugPrint('Review: no signed-in user');
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text(l10n.reviewWrite),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: reviewController,
                 decoration:
-                    const InputDecoration(hintText: 'ป้อนรีวิวของคุณที่นี่'),
+                    InputDecoration(hintText: l10n.reviewHint),
                 maxLines: 3,
               ),
               const SizedBox(height: 16),
@@ -261,94 +189,58 @@ class _DormitoryDetailsScreenState extends State<DormitoryDetailsScreen> {
                   Icons.star,
                   color: Colors.amber,
                 ),
-                onRatingUpdate: (newRating) {
-                  setState(() {
-                    rating = newRating;
-                  });
-                },
+                onRatingUpdate: (newRating) => rating = newRating,
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
               },
-              child: const Text('ยกเลิก'),
+              child: Text(l10n.commonCancel),
             ),
             TextButton(
               onPressed: () async {
-                String reviewText = reviewController.text.trim();
+                final reviewText = reviewController.text.trim();
                 if (reviewText.isNotEmpty && rating > 0) {
-                  await _submitReview(dormitoryId, reviewText, rating, userId);
-                  Navigator.of(context).pop();
+                  try {
+                    await vm.submitReview(
+                      dormitoryId: dormitoryId,
+                      reviewText: reviewText,
+                      rating: rating,
+                      reviewerId: reviewerId,
+                    );
+                  } catch (e) {
+                    debugPrint('Error submitting review: $e');
+                    messenger.showSnackBar(
+                      SnackBar(
+                          content: Text(l10n.reviewSaveError)),
+                    );
+                  }
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
                 } else {
                   // แจ้งเตือนผู้ใช้กรณีที่ยังไม่ได้กรอกข้อมูลหรือคะแนนไม่ถูกต้อง
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(
-                        content: TextWidget.buildText(text: 'กรุณากรอกข้อความรีวิวและเลือกคะแนน')),
+                        content: TextWidget.buildText(
+                            text: l10n.reviewIncomplete)),
                   );
                 }
               },
-              child: const Text('ส่งรีวิว'),
+              child: Text(l10n.reviewSubmit),
             ),
           ],
         );
       },
-    );
-  }
-
-  Future<void> _submitReview(String dormitoryId, String reviewText,
-      double rating, String userId) async {
-    try {
-      // ตรวจสอบว่ามีการบันทึกรีวิวสำเร็จหรือไม่
-      await FirebaseFirestore.instance.collection('reviews').doc(userId).set({
-        'dormitoryId': dormitoryId,
-        'reviewText': reviewText,
-        'rating': rating,
-        'userId': userId,
-        'timestamp': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-
-      // อัปเดตคะแนนรีวิวของหอพัก
-      await updateDormitoryRating(dormitoryId);
-    } catch (e) {
-      print('Error submitting review: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('เกิดข้อผิดพลาดในการบันทึกรีวิว')),
-      );
-    }
-  }
-
-  Future<void> updateDormitoryRating(String dormitoryId) async {
-    // Get all reviews for the dormitory
-    final QuerySnapshot reviewsSnapshot = await FirebaseFirestore.instance
-        .collection('reviews')
-        .where('dormitoryId', isEqualTo: dormitoryId)
-        .get();
-
-    // Calculate new rating and review count
-    int reviewCount = reviewsSnapshot.docs.length;
-    double totalRating = 0;
-
-    for (var review in reviewsSnapshot.docs) {
-      totalRating += review['rating'];
-    }
-
-    double averageRating = reviewCount > 0 ? totalRating / reviewCount : 0;
-
-    // Update dormitory document
-    await firestoreServiceDorm.updateDormitory(dormitoryId, {
-      'reviewCount': reviewCount,
-      'rating': averageRating,
-    });
+    ).whenComplete(reviewController.dispose);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildContent(BuildContext context, MyDormViewModel vm) {
     return Scaffold(
-      appBar: buildAppBar(title: 'รายละเอียดหอพักของคุณ', context: context),
-      body: isLoading
+      appBar: buildAppBar(title: context.l10n.myDormTitle, context: context),
+      body: vm.isLoading
           ? const Center(
               child:
                   CircularProgressIndicator()) // แสดง Loading เมื่อยังโหลดอยู่
@@ -357,96 +249,85 @@ class _DormitoryDetailsScreenState extends State<DormitoryDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextWidget.buildText(text: 
-                    'หอพักปัจจุบัน',fontSize: 24, isBold: true
-                  ),
+                  TextWidget.buildText(
+                      text: context.l10n.myDormCurrent, fontSize: 24, isBold: true),
                   const SizedBox(height: 8),
-                  currentDormitoryId != null &&
-                          _currentDormController
-                              .text.isNotEmpty // เช็คว่ามีข้อมูลหอพักปัจจุบัน
-                      ? Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(
-                                16.0), // เพิ่ม Padding ให้กับ Card
-                            child: Stack(
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    ListTile(
-                                      title: TextWidget.buildText(text: 
-                                          'ชื่อหอพัก: ${_currentDormController.text} ' ,fontSize: 18, isBold: true),
-                                      subtitle:
-                                          TextWidget.buildText(text: 'ข้อมูลหอพักปัจจุบัน'),
-                                    ),
-                                    const SizedBox(
-                                        height:
-                                            8), // เพิ่มช่องว่างระหว่าง ListTile และปุ่ม
-
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment
-                                          .stretch, // ให้ปุ่มขยายเต็มความกว้าง
-                                      children: [
-                                        ElevatedButton(
-                                          onPressed: () {
-                                            String ownerId = currentDormitoryId!;
-                                            _navigateToChat(
-                                                currentDormitoryId!, ownerId,
-                                                isGroupChat: false);
-                                          },
-                                          child: TextWidget.buildText(text: 
-                                              'เข้าสู่การสนทนาเจ้าของหอพัก'),
-                                        ),
-                                        const SizedBox(
-                                            height:
-                                                8), // เพิ่มระยะห่างระหว่างปุ่ม
-                                        ElevatedButton(
-                                          onPressed: () {
-                                            _navigateToChat(
-                                                currentDormitoryId!, "",
-                                                isGroupChat: true);
-                                          },
-                                          child: TextWidget.buildText(text: 'เข้าสู่แชทกลุ่ม'),
-                                        ),
-                                      ],
-                                    ),
-
-                                    const SizedBox(
-                                        height:
-                                            8), // เพิ่มช่องว่างระหว่างปุ่มแชทกับปุ่มรีวิว
-                                    Center(
-                                      child: ElevatedButton(
-                                        onPressed: () {
-                                          _showReviewDialog(
-                                              currentDormitoryId!);
-                                        },
-                                        child: TextWidget.buildText(text: 'รีวิวหอพัก'),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Positioned(
-                                  top: 0,
-                                  right: 0,
-                                  child: IconButton(
-                                    icon: const Icon(Icons
-                                        .info_outline), // ไอคอนสำหรับดูรายละเอียด
-                                    onPressed: () {
-                                      _showDormitoryDetails(
-                                          currentDormitoryId!);
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : TextWidget.buildText(text: 
-                          'ตอนนี้คุณไม่มีหอพัก',fontSize: 18, color: ColorsApp.red
-                        ),
+                  vm.hasCurrentDorm // เช็คว่ามีข้อมูลหอพักปัจจุบัน
+                      ? _buildCurrentDormCard(context, vm)
+                      : TextWidget.buildText(
+                          text: context.l10n.myDormNone,
+                          fontSize: 18,
+                          color: ColorsApp.red),
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildCurrentDormCard(BuildContext context, MyDormViewModel vm) {
+    final currentDormitoryId = vm.currentDormitoryId!;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16.0), // เพิ่ม Padding ให้กับ Card
+        child: Stack(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListTile(
+                  title: TextWidget.buildText(
+                      text: context.l10n.labelValue(context.l10n.labelDormName,
+                          vm.currentDormName ?? context.l10n.commonNoName),
+                      fontSize: 18,
+                      isBold: true),
+                  subtitle:
+                      TextWidget.buildText(text: context.l10n.myDormInfo),
+                ),
+                const SizedBox(
+                    height: 8), // เพิ่มช่องว่างระหว่าง ListTile และปุ่ม
+                Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.stretch, // ให้ปุ่มขยายเต็มความกว้าง
+                  children: [
+                    ElevatedButton(
+                      onPressed: () => _navigateToChat(
+                          context, vm, currentDormitoryId,
+                          isGroupChat: false),
+                      child: TextWidget.buildText(
+                          text: context.l10n.chatOwnerButton),
+                    ),
+                    const SizedBox(height: 8), // เพิ่มระยะห่างระหว่างปุ่ม
+                    ElevatedButton(
+                      onPressed: () =>
+                          _navigateToChat(context, vm, "", isGroupChat: true),
+                      child: TextWidget.buildText(text: context.l10n.chatGroupButton),
+                    ),
+                  ],
+                ),
+                const SizedBox(
+                    height: 8), // เพิ่มช่องว่างระหว่างปุ่มแชทกับปุ่มรีวิว
+                Center(
+                  child: ElevatedButton(
+                    onPressed: () =>
+                        _showReviewDialog(context, vm, currentDormitoryId),
+                    child: TextWidget.buildText(text: context.l10n.reviewDorm),
+                  ),
+                ),
+              ],
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                icon: const Icon(
+                    Icons.info_outline), // ไอคอนสำหรับดูรายละเอียด
+                onPressed: () =>
+                    _showDormitoryDetails(context, vm, currentDormitoryId),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

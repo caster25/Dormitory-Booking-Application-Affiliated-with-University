@@ -1,46 +1,52 @@
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/router/app_router.dart';
+import 'package:dorm_app/features/admin/presentation/viewmodels/admin_home_vm.dart';
 import 'package:dorm_app/features/admin/presentation/views/owner_list_page.dart';
 import 'package:dorm_app/features/admin/presentation/views/user_list_page.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:dorm_app/core/router/app_router.dart';
 import 'package:go_router/go_router.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
-class AdminScreen extends StatelessWidget {
+class AdminScreen extends BasePage<AdminHomeViewModel> {
   const AdminScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  AdminHomeViewModel createViewModel(BuildContext context) =>
+      AdminHomeViewModel();
+
+  void _confirmLogout(BuildContext context, AdminHomeViewModel vm) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.l10n.logoutConfirmTitle),
+        content: Text(context.l10n.logoutConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(context.l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () async {
+              await vm.signOut();
+              if (context.mounted) context.go(AppRoutes.welcome);
+            },
+            child: Text(context.l10n.commonConfirm),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget buildContent(BuildContext context, AdminHomeViewModel vm) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select Role'),
+        title: Text(context.l10n.adminSelectRole),
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('ยืนยันการออกจากระบบ'),
-                  content: const Text('คุณแน่ใจว่าต้องการออกจากระบบหรือไม่?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pop(); // Close dialog
-                      },
-                      child: const Text('ยกเลิก'),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await FirebaseAuth.instance.signOut();
-                        if (context.mounted) context.go(AppRoutes.welcome);
-                      },
-                      child: const Text('ยืนยัน'),
-                    ),
-                  ],
-                ),
-              );
-            },
+            onPressed: () => _confirmLogout(context, vm),
           ),
         ],
       ),
@@ -57,7 +63,7 @@ class AdminScreen extends StatelessWidget {
                       builder: (context) => const UserListScreen()),
                 );
               },
-              child: const Text('User List'),
+              child: Text(context.l10n.adminUserList),
             ),
             const SizedBox(height: 20),
             ElevatedButton(
@@ -69,7 +75,7 @@ class AdminScreen extends StatelessWidget {
                       builder: (context) => const OwnerListScreen()),
                 );
               },
-              child: const Text('Owner List'),
+              child: Text(context.l10n.adminOwnerList),
             ),
           ],
         ),

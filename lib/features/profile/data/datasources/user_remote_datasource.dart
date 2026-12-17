@@ -1,4 +1,10 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/security/field_cipher.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 
 class FirestoreServiceUser {
   Stream<DocumentSnapshot> getUserStream(String userId) {
@@ -22,9 +28,34 @@ class FirestoreServiceUser {
           .doc(userId)
           .update(data);
     } catch (e) {
-      print(e);
+      debugPrint('$e');
     }
   }
+
+  Future<String> uploadProfileImage(String userId, File image) async {
+    final ref =
+        FirebaseStorage.instance.ref('profiles/${p.basename(image.path)}');
+    final snapshot = await ref.putFile(image);
+    final url = await snapshot.ref.getDownloadURL();
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(userId)
+        .update({'profilePictureURL': url});
+    return url;
+  }
+
+  Future<void> updateProfile(
+    String userId, {
+    required String username,
+    required String fullname,
+    required String phone,
+  }) =>
+      FirebaseFirestore.instance.collection('users').doc(userId).update({
+        'username': username,
+        'fullname': fullname,
+        'numphone':
+            FieldCipher.instance.encrypt(phone, field: EncryptedFields.phone),
+      });
 
   Future<void> updateDormitoryBooking(
       String dormitoryId, String userId, String chatRoomId) async {
@@ -54,7 +85,7 @@ class FirestoreServiceUser {
         'chatGroupId': chatGroupId,
       });
     } catch (e) {
-      print('Error updating user booking: $e');
+      debugPrint('Error updating user booking: $e');
     }
   }
 
@@ -72,7 +103,7 @@ class FirestoreServiceUser {
         'lastMessageAt': FieldValue.serverTimestamp(),
       });
     } catch (e) {
-      print('Error creating chat room: $e');
+      debugPrint('Error creating chat room: $e');
     }
   }
 
@@ -88,7 +119,7 @@ class FirestoreServiceUser {
         'status': 'unread',
       });
     } catch (e) {
-      print('Error adding notification: $e');
+      debugPrint('Error adding notification: $e');
     }
   }
 
@@ -106,7 +137,7 @@ class FirestoreServiceUser {
         ]),
       });
     } catch (e) {
-      print('Error updating user notifications: $e');
+      debugPrint('Error updating user notifications: $e');
     }
   }
 
@@ -159,7 +190,7 @@ class FirestoreServiceUser {
         'rating': averageRating,
       });
     } catch (e) {
-      print('Error updating dormitory reviews: $e');
+      debugPrint('Error updating dormitory reviews: $e');
       throw Exception('Failed to update dormitory reviews.');
     }
   }

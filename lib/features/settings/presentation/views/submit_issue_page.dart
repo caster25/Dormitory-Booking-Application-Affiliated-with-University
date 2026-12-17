@@ -1,212 +1,130 @@
-// ignore_for_file: use_build_context_synchronously, unnecessary_nullable_for_final_variable_declarations
-
-import 'dart:io';
-
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:dorm_app/features/settings/data/datasources/issue_report_datasource.dart';
+import 'package:dorm_app/features/settings/presentation/viewmodels/submit_issue_vm.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
-// ignore: use_key_in_widget_constructors
-class SubmitIssueScreen extends StatefulWidget {
-  @override
-  // ignore: library_private_types_in_public_api
-  _SubmitIssueScreenState createState() => _SubmitIssueScreenState();
-}
-
-class _SubmitIssueScreenState extends State<SubmitIssueScreen> {
-  final TextEditingController issueController = TextEditingController();
-  final TextEditingController descriptionController = TextEditingController();
-  final List<XFile> _selectedImages = [];
-  final ImagePicker _picker = ImagePicker();
-
-  Future<void> _submitIssue() async {
-    final user = FirebaseAuth.instance.currentUser;
-
-    if (user == null) return;
-
-    // Fetch user details from Firestore
-    final userDoc = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .get();
-
-    if (!userDoc.exists) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('User not found in Firestore')),
-      );
-      return;
-    }
-
-    final userData = userDoc.data();
-    List<String> imageUrls = [];
-
-    // Upload each selected image to Firebase Storage
-    for (var image in _selectedImages) {
-      String fileName =
-          '${DateTime.now().millisecondsSinceEpoch}_${image.path.split('/').last}';
-      Reference storageRef =
-          FirebaseStorage.instance.ref().child('issue_images/$fileName');
-
-      UploadTask uploadTask = storageRef.putFile(File(image.path));
-      TaskSnapshot snapshot = await uploadTask;
-      String downloadUrl = await snapshot.ref.getDownloadURL();
-      imageUrls.add(downloadUrl);
-    }
-
-    final issueData = {
-      'userId': user.uid,
-      'username': userData?['username'] ?? 'Unknown',
-      'fullname':
-          '${userData?['firstname'] ?? ''} ${userData?['lastname'] ?? ''}',
-      'role': userData?['role'] ?? 'User',
-      'issue': issueController.text,
-      'description': descriptionController.text,
-      'images': imageUrls,
-      'timestamp': FieldValue.serverTimestamp(),
-    };
-
-    await FirebaseFirestore.instance.collection('issues').add(issueData);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Issue submitted successfully')),
-    );
-
-    issueController.clear();
-    descriptionController.clear();
-    _selectedImages.clear();
-    setState(() {});
-  }
-
-  Future<void> _pickImages() async {
-    final List<XFile>? selectedImages = await _picker.pickMultiImage();
-
-    if (selectedImages != null) {
-      setState(() {
-        _selectedImages.addAll(selectedImages);
-      });
-    }
-  }
-
-  void _removeImage(int index) {
-    setState(() {
-      _selectedImages.removeAt(index);
-    });
-  }
+class SubmitIssueScreen extends BasePage<SubmitIssueViewModel> {
+  const SubmitIssueScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  SubmitIssueViewModel createViewModel(BuildContext context) =>
+      SubmitIssueViewModel();
+
+  @override
+  Widget buildContent(BuildContext context, SubmitIssueViewModel vm) {
+    final l10n = context.l10n;
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(8));
+    final cardShape =
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+
     return Scaffold(
-      appBar: buildAppBar(title: 'Submit Issue', context: context),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Card(
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextField(
-                        controller: issueController,
-                        decoration: InputDecoration(
-                          labelText: 'ประเภทปัญหา',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      TextField(
-                        controller: descriptionController,
-                        decoration: InputDecoration(
-                          labelText: 'รายละเอียด',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        maxLines: 4,
-                      ),
-                    ],
-                  ),
+      appBar: buildAppBar(title: l10n.menuReportIssue, context: context),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Card(
+              elevation: 4,
+              shape: cardShape,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: vm.issue,
+                      decoration: InputDecoration(
+                          labelText: l10n.issueType, border: border),
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: vm.description,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                          labelText: l10n.issueDescription, border: border),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Card(
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'แนบรูปภาพ',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 10),
-                      ElevatedButton(
-                        onPressed: _pickImages,
-                        child: const Text('เลือกรูปภาพ'),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8.0,
-                        children:
-                            List.generate(_selectedImages.length, (index) {
-                          return Stack(
+            ),
+            const SizedBox(height: 20),
+            Card(
+              elevation: 4,
+              shape: cardShape,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.issueAttachImages,
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    ElevatedButton(
+                      onPressed: vm.pickImages,
+                      child: Text(l10n.pickImages),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (var i = 0; i < vm.images.length; i++)
+                          Stack(
                             alignment: Alignment.topRight,
                             children: [
-                              Image.file(
-                                File(_selectedImages[index].path),
-                                width: 100,
-                                height: 100,
-                                fit: BoxFit.cover,
-                              ),
+                              Image.file(vm.images[i],
+                                  width: 100, height: 100, fit: BoxFit.cover),
                               IconButton(
                                 icon: const Icon(Icons.remove_circle,
                                     color: Colors.red),
-                                onPressed: () => _removeImage(index),
+                                onPressed: () => vm.removeImage(i),
                               ),
                             ],
-                          );
-                        }),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Center(
-                child: ElevatedButton(
-                  onPressed: _submitIssue,
-                  // ignore: sort_child_properties_last
-                  child: const Text('ส่งปัญหา'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-                    textStyle: const TextStyle(fontSize: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                          ),
+                      ],
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 20),
+            Center(
+              child: ElevatedButton(
+                onPressed: vm.isBusy ? null : () => _submit(context, vm),
+                style: ElevatedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
+                  textStyle: const TextStyle(fontSize: 16),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                child: vm.isBusy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(l10n.issueSubmit),
+              ),
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  Future<void> _submit(BuildContext context, SubmitIssueViewModel vm) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    void snack(String text) =>
+        messenger.showSnackBar(SnackBar(content: Text(text)));
+    try {
+      if (await vm.submit()) snack(l10n.issueSubmitted);
+    } on UserNotFoundException {
+      snack(l10n.userNotFound);
+    } catch (e) {
+      snack(l10n.commonErrorWithDetail(e));
+    }
   }
 }

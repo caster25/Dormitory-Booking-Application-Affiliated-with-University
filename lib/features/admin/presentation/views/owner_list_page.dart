@@ -1,87 +1,33 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
-import 'package:dorm_app/features/admin/presentation/views/user_detail_page.dart';
+import 'package:dorm_app/features/admin/presentation/viewmodels/user_list_vm.dart';
+import 'package:dorm_app/features/admin/presentation/widgets/admin_user_card.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-class OwnerListScreen extends StatelessWidget {
+class OwnerListScreen extends BasePage<UserListViewModel> {
   const OwnerListScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  UserListViewModel createViewModel(BuildContext context) =>
+      UserListViewModel(role: 'owner');
+
+  @override
+  Widget buildContent(BuildContext context, UserListViewModel vm) {
     return Scaffold(
-      appBar: buildAppBar(title: 'Owner List', context: context),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .where('role', isEqualTo: 'owner') // Filter by role 'owner'
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Error loading owners'));
+      appBar: buildAppBar(title: context.l10n.adminOwnerList, context: context),
+      body: ViewStateBuilder(
+        viewModel: vm,
+        errorBuilder: (_, __) =>
+            Center(child: Text(context.l10n.commonLoadError)),
+        builder: (context) {
+          if (vm.users.isEmpty) {
+            return Center(child: Text(context.l10n.adminNoOwners));
           }
-
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final owners = snapshot.data!.docs;
-
-          if (owners.isEmpty) {
-            return const Center(child: Text('No owners found.'));
-          }
-
           return ListView.builder(
-            itemCount: owners.length,
-            itemBuilder: (context, index) {
-              var owner = owners[index];
-
-              return Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-                child: Card(
-                  elevation: 4,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(16.0),
-                    leading: CircleAvatar(
-                      radius: 52,
-                      backgroundImage: (owner['profilePictureURL'] != null &&
-                              owner['profilePictureURL'] != "null" &&
-                              owner['profilePictureURL']!.isNotEmpty)
-                          ? NetworkImage(owner['profilePictureURL'])
-                          : null,
-                      child: (owner['profilePictureURL'] == null ||
-                              owner['profilePictureURL'] == "null" ||
-                              owner['profilePictureURL']!.isEmpty)
-                          ? const Icon(
-                              Icons.person,
-                              size: 52,
-                              color: Colors.white,
-                            )
-                          : null,
-                    ),
-                    title: Text(
-                      owner['fullname'] ?? 'No Name',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(owner['email'] ?? 'No Email'),
-                    trailing: const Icon(Icons.arrow_forward),
-                    onTap: () {
-                      // Navigate to owner details screen
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              UserDetailsScreen(userId: owner.id),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              );
-            },
+            itemCount: vm.users.length,
+            itemBuilder: (context, index) =>
+                AdminUserCard(user: vm.users[index]),
           );
         },
       ),

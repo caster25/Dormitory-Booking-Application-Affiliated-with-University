@@ -1,3 +1,4 @@
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 class EncryptionBadge extends StatelessWidget {
@@ -9,8 +10,8 @@ class EncryptionBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: encrypted
-          ? 'ข้อความถูกเข้ารหัสแบบ end-to-end'
-          : 'ยังไม่เข้ารหัส (อีกฝั่งต้องอัปเดตแอปก่อน)',
+          ? context.l10n.chatEncryptedTooltip
+          : context.l10n.chatNotEncryptedTooltip,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Icon(encrypted ? Icons.lock : Icons.lock_open, size: 20),

@@ -1,18 +1,24 @@
 import 'package:dorm_app/core/theme/app_colors.dart';
 import 'package:dorm_app/core/widgets/button_widget.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/features/auth/presentation/viewmodels/welcome_vm.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:dorm_app/core/config/env.dart';
 import 'package:dorm_app/core/router/app_router.dart';
 import 'package:flutter/foundation.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-class IndexScreen extends StatelessWidget {
+class IndexScreen extends BasePage<WelcomeViewModel> {
   const IndexScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  WelcomeViewModel createViewModel(BuildContext context) => WelcomeViewModel();
+
+  @override
+  Widget buildContent(BuildContext context, WelcomeViewModel vm) {
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -42,7 +48,7 @@ class IndexScreen extends StatelessWidget {
               ),
               const SizedBox(height: 40),
               ButtonWidget(
-                label: 'เข้าสู่ระบบ',
+                label: context.l10n.loginTitle,
                 onPressed: () {
                   context.push(AppRoutes.login);
                 },
@@ -51,7 +57,7 @@ class IndexScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               ButtonWidget(
-                label: 'สมัครสมาชิก',
+                label: context.l10n.register,
                 onPressed: () {
                   context.push(AppRoutes.chooseRole);
                 },
@@ -60,6 +66,7 @@ class IndexScreen extends StatelessWidget {
               ),
               if (kDebugMode && Env.hasTestUser)
                 _TestLoginButton(
+                  vm: vm,
                   label: 'testuser',
                   email: Env.testUserEmail,
                   password: Env.testUserPassword,
@@ -67,6 +74,7 @@ class IndexScreen extends StatelessWidget {
                 ),
               if (kDebugMode && Env.hasTestOwner)
                 _TestLoginButton(
+                  vm: vm,
                   label: 'testowner',
                   email: Env.testOwnerEmail,
                   password: Env.testOwnerPassword,
@@ -82,12 +90,14 @@ class IndexScreen extends StatelessWidget {
 
 class _TestLoginButton extends StatelessWidget {
   const _TestLoginButton({
+    required this.vm,
     required this.label,
     required this.email,
     required this.password,
     required this.route,
   });
 
+  final WelcomeViewModel vm;
   final String label;
   final String email;
   final String password;
@@ -95,13 +105,12 @@ class _TestLoginButton extends StatelessWidget {
 
   Future<void> _login(BuildContext context) async {
     try {
-      await FirebaseAuth.instance
-          .signInWithEmailAndPassword(email: email, password: password);
+      await vm.testLogin(email: email, password: password);
       if (context.mounted) context.go(route);
     } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Login failed: ${e.message}')),
+        SnackBar(content: Text(context.l10n.loginFailed(e.message ?? e.code))),
       );
     }
   }
@@ -113,7 +122,7 @@ class _TestLoginButton extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: ElevatedButton(
-          onPressed: () => _login(context),
+          onPressed: vm.isBusy ? null : () => _login(context),
           child: Text(label),
         ),
       ),

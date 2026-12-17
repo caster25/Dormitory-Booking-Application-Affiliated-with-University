@@ -1,8 +1,9 @@
+import 'package:dorm_app/core/base/base_page.dart';
 import 'package:dorm_app/core/responsive/adaptive_scaffold.dart';
 import 'package:dorm_app/features/admin/domain/entities/issue.dart';
 import 'package:dorm_app/features/admin/presentation/viewmodels/issue_list_vm.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 class IssueListPane extends StatelessWidget {
@@ -14,25 +15,24 @@ class IssueListPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<IssueListViewModel>();
 
-    if (vm.error != null) {
-      return Center(child: Text('Error: ${vm.error}'));
-    }
-    if (vm.isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (vm.issues.isEmpty) {
-      return const Center(child: Text('No issues submitted.'));
-    }
-
-    final highlightSelected = AdaptiveScaffold.isSplit(context);
-    return ListView.builder(
-      itemCount: vm.issues.length,
-      itemBuilder: (context, index) {
-        final issue = vm.issues[index];
-        return _IssueCard(
-          issue: issue,
-          selected: highlightSelected && issue.id == vm.selectedId,
-          onTap: () => onSelect(issue),
+    return ViewStateBuilder(
+      viewModel: vm,
+      errorBuilder: (context, error) => Center(child: Text(context.l10n.commonErrorWithDetail(error))),
+      builder: (context) {
+        if (vm.issues.isEmpty) {
+          return Center(child: Text(context.l10n.issueNone));
+        }
+        final highlightSelected = AdaptiveScaffold.isSplit(context);
+        return ListView.builder(
+          itemCount: vm.issues.length,
+          itemBuilder: (context, index) {
+            final issue = vm.issues[index];
+            return _IssueCard(
+              issue: issue,
+              selected: highlightSelected && issue.id == vm.selectedId,
+              onTap: () => onSelect(issue),
+            );
+          },
         );
       },
     );
@@ -68,15 +68,17 @@ class _IssueCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Issue: ${issue.title}',
+                  context.l10n.labelValue(context.l10n.issueLabel, issue.title),
                   style: const TextStyle(
                       fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                Text('Description: ${issue.description}',
+                Text(context.l10n.labelValue(
+                        context.l10n.issueDescription, issue.description),
                     style: const TextStyle(fontSize: 16)),
                 const SizedBox(height: 8),
-                Text('Submitted by: ${issue.fullname}',
+                Text(context.l10n.labelValue(
+                        context.l10n.issueSubmittedBy, issue.fullname),
                     style: const TextStyle(fontSize: 14)),
                 const SizedBox(height: 8),
                 if (submittedAt != null)
@@ -85,7 +87,7 @@ class _IssueCard extends StatelessWidget {
                       const Icon(Icons.access_time, size: 16),
                       const SizedBox(width: 4),
                       Text(
-                        DateFormat('dd MMM yyyy, hh:mm a').format(submittedAt),
+                        context.formatDateTime(submittedAt),
                         style: const TextStyle(fontSize: 14),
                       ),
                     ],

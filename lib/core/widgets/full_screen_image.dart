@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
@@ -7,7 +8,7 @@ import 'package:photo_view/photo_view_gallery.dart';
 class FullScreenImage extends StatelessWidget {
   const FullScreenImage({super.key, this.imageUrl, this.file})
       : assert(imageUrl != null || file != null,
-            'ต้องระบุ imageUrl หรือ file อย่างใดอย่างหนึ่ง');
+            'Either imageUrl or file is required');
 
   final String? imageUrl;
   final File? file;
@@ -29,9 +30,9 @@ class FullScreenImage extends StatelessWidget {
             loadingBuilder: (context, child, progress) => progress == null
                 ? child
                 : const Center(child: CircularProgressIndicator()),
-            errorBuilder: (context, error, stackTrace) => const Center(
-              child: Text('ไม่สามารถโหลดภาพได้',
-                  style: TextStyle(color: Colors.white)),
+            errorBuilder: (context, error, stackTrace) => Center(
+              child: Text(context.l10n.imageLoadFailed,
+                  style: const TextStyle(color: Colors.white)),
             ),
           );
 

@@ -1,4 +1,5 @@
 import 'package:dorm_app/core/responsive/breakpoints.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 class AdaptiveScaffold extends StatelessWidget {
@@ -46,8 +47,8 @@ class _EmptyDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('เลือกรายการทางซ้ายเพื่อดูรายละเอียด'),
+    return Center(
+      child: Text(context.l10n.selectItemHint),
     );
   }
 }

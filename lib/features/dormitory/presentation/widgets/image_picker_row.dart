@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:dorm_app/core/widgets/full_screen_image.dart';
 
@@ -57,7 +58,7 @@ class _ImagePickerRowState extends State<ImagePickerRow> {
           children: [
             ElevatedButton(
               onPressed: widget.onPickImages,
-              child: const Text('เลือกรูปภาพ'),
+              child: Text(context.l10n.pickImages),
             ),
             const SizedBox(width: 16),
             Expanded(

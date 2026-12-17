@@ -1,188 +1,102 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/dorm_labels.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
-import 'package:dorm_app/features/chat/presentation/views/owner_group_chat_page.dart';
 import 'package:dorm_app/features/booking/presentation/views/booking_list_page.dart';
 import 'package:dorm_app/features/booking/presentation/views/tenant_list_page.dart';
+import 'package:dorm_app/features/chat/presentation/views/owner_group_chat_page.dart';
+import 'package:dorm_app/features/dormitory/presentation/viewmodels/owner_dorms_vm.dart';
+import 'package:dorm_app/features/dormitory/presentation/widgets/dorm_thumbnail.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:intl/intl.dart';
 
-class OwnerDormListScreen extends StatelessWidget {
+class OwnerDormListScreen extends BasePage<OwnerDormsViewModel> {
   const OwnerDormListScreen({super.key});
 
-  String getUserId() {
-    return FirebaseAuth.instance.currentUser?.uid ?? '';
-  }
+  @override
+  OwnerDormsViewModel createViewModel(BuildContext context) =>
+      OwnerDormsViewModel();
 
   @override
-  Widget build(BuildContext context) {
-    final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    final formatNumber = NumberFormat('#,##0');
-
+  Widget buildContent(BuildContext context, OwnerDormsViewModel vm) {
+    final l10n = context.l10n;
     return Scaffold(
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('dormitories')
-            .where('submittedBy', isEqualTo: currentUserId)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+      body: ViewStateBuilder(
+        viewModel: vm,
+        errorBuilder: (context, _) => Center(child: Text(l10n.commonLoadError)),
+        builder: (context) {
+          if (vm.dorms.isEmpty) {
+            return Center(child: Text(l10n.dormNoDormitories));
           }
-
-          if (snapshot.hasError) {
-            return const Center(child: Text('เกิดข้อผิดพลาดในการดึงข้อมูล'));
-          }
-
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text('ยังไม่มีข้อมูลหอพัก'));
-          }
-
           return ListView.builder(
-            itemCount: snapshot.data!.docs.length,
+            itemCount: vm.dorms.length,
             itemBuilder: (context, index) {
-              var dormitory =
-                  snapshot.data!.docs[index].data() as Map<String, dynamic>;
-              String dormId = snapshot.data!.docs[index].id;
-              String dormName = dormitory['name'] ?? 'ไม่มีชื่อ';
-              double dormPrice = dormitory['price']?.toDouble() ?? 0;
-              int availableRooms = dormitory['availableRooms']?.toInt() ?? 0;
-              int totalRooms = dormitory['totalRooms'];
-              String roomType = dormitory['roomType'] ?? 'ไม่มีประเภทห้อง';
-              String dormType = dormitory['dormType'] ?? 'ไม่มีประเภทหอพัก';
-
-              // Get chatGroupId from the dormitory data
-              String chatGroupId = dormitory['chatGroupId'] ?? '';
-              String chatRooomId = dormitory['chatRooomId'] ?? '';
-
-              var imageUrlField = dormitory['imageUrl'];
-              String? firstImageUrl;
-              if (imageUrlField is List && imageUrlField.isNotEmpty) {
-                firstImageUrl = imageUrlField[0];
-              } else {
-                firstImageUrl = 'https://via.placeholder.com/150';
-              }
-
-              List<String> chatRoomIds = [];
-              if (dormitory['chatRoomId'] != null &&
-                  dormitory['chatRoomId'] is List) {
-                chatRoomIds = List<String>.from(dormitory['chatRoomId']);
-              }
-
-              // Handle tenants
-              List<String> tenants =
-                  List<String>.from(dormitory['tenants'] ?? []);
-
+              final doc = vm.dorms[index];
+              final dorm = doc.data();
+              final tenants = List<String>.from(dorm['tenants'] ?? const []);
               return Card(
                 margin: const EdgeInsets.all(10),
                 child: Column(
                   children: [
-                    TextWidget.buildText(text: 
-                      '$dormName ($roomType, $dormType)',isBold: true
-                    ),
-                    Column(
-                      children: [
-                        ListTile(
-                          leading: firstImageUrl != null
-                              ? Image.network(
-                                  firstImageUrl,
-                                  width: 50,
-                                  height: 50,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.error, size: 50),
-                                )
-                              : const Icon(Icons.image, size: 50),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Column(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  TextWidget.buildText(text: 
-                                      'ราคา: ฿${formatNumber.format(dormPrice)} บาท/เทอม'),
-                                  TextWidget.buildText(text: 
-                                      'ห้องว่าง: $availableRooms ห้อง'),
-                                  TextWidget.buildText(text: 
-                                      'ห้องทั้งหมด: $totalRooms ห้อง'),
-                                  TextWidget.buildText(text: 
-                                    'ผู้เช่า: ${tenants.isNotEmpty ? tenants.length.toString() : '0'} คน',
-                                  ),
-                                ],
-                              ),
-                            ],
+                    TextWidget.buildText(
+                        text: l10n.dormTitle(dorm), isBold: true),
+                    ListTile(
+                      leading: DormThumbnail(dorm: dorm),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextWidget.buildText(
+                              text: l10n.labelValue(
+                                  l10n.labelPrice,
+                                  l10n.unitBahtPerTerm(
+                                      context.formatNumber(dorm['price'])))),
+                          TextWidget.buildText(
+                              text: l10n.labelValue(l10n.labelAvailableRooms,
+                                  l10n.unitRooms(dorm['availableRooms'] ?? 0))),
+                          TextWidget.buildText(
+                              text: l10n.labelValue(l10n.labelTotalRooms,
+                                  l10n.unitRooms(dorm['totalRooms'] ?? 0))),
+                          TextWidget.buildText(
+                              text: l10n.labelValue(l10n.labelTenants,
+                                  l10n.unitPeople(tenants.length))),
+                        ],
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.people),
+                            tooltip: l10n.tooltipTenants,
+                            onPressed: () => _push(
+                                context, ListOfTenants(dormitoryId: doc.id)),
                           ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Button to show tenants
-                              IconButton(
-                                icon: const Icon(Icons.people),
-                                tooltip: 'ผู้เช่า',
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          ListOfTenants(dormitoryId: dormId),
-                                    ),
-                                  );
-                                },
+                          IconButton(
+                            icon: const Icon(Icons.book),
+                            tooltip: l10n.tooltipBookings,
+                            onPressed: () => _withOwner(
+                              context,
+                              vm,
+                              (ownerId) => ListOfBookings(
+                                dormitoryId: doc.id,
+                                ownerId: ownerId,
+                                chatRoomId: dorm['chatRooomId'] ?? '',
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.book),
-                                tooltip: 'ผู้จอง',
-                                onPressed: () {
-                                  if (currentUserId != null) {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => ListOfBookings(
-                                          dormitoryId: dormId,
-                                          ownerId: currentUserId,
-                                          chatRoomId: chatRooomId,
-                                        ),
-                                      ),
-                                    );
-                                  } else {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                          content: Text(
-                                              'ไม่สามารถดึงข้อมูลผู้ใช้ได้')),
-                                    );
-                                  }
-                                },
-                              ),
-                              // Button to access the all chat screen
-                              IconButton(
-                                icon: const Icon(Icons.chat),
-                                tooltip: 'แชททั้งหมด',
-                                onPressed: () {
-                                  if (currentUserId != null) {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            OwnerAllChatScreen(
-                                          ownerId: currentUserId,
-                                          chatGroupId: chatGroupId,
-                                          userId: getUserId(),
-                                        ),
-                                      ),
-                                    );
-                                  } else {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                          content: Text(
-                                              'ไม่สามารถดึงข้อมูลผู้ใช้ได้')),
-                                    );
-                                  }
-                                },
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
+                          IconButton(
+                            icon: const Icon(Icons.chat),
+                            tooltip: l10n.tooltipAllChats,
+                            onPressed: () => _withOwner(
+                              context,
+                              vm,
+                              (ownerId) => OwnerAllChatScreen(
+                                ownerId: ownerId,
+                                chatGroupId: dorm['chatGroupId'] ?? '',
+                                userId: ownerId,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -192,5 +106,19 @@ class OwnerDormListScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  void _push(BuildContext context, Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+  void _withOwner(BuildContext context, OwnerDormsViewModel vm,
+      Widget Function(String ownerId) builder) {
+    final ownerId = vm.ownerId;
+    if (ownerId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.userLoadFailed)));
+      return;
+    }
+    _push(context, builder(ownerId));
   }
 }

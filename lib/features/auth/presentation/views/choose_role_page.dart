@@ -1,6 +1,7 @@
 
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:dorm_app/core/router/app_router.dart';
 import 'package:go_router/go_router.dart';
@@ -12,7 +13,7 @@ class RoleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: buildAppBar(title: 'เลือกประเภทการใช้งาน', context: context),
+      appBar: buildAppBar(title: context.l10n.chooseRoleTitle, context: context),
       body: Center(
         child: Container(
           padding: const EdgeInsets.all(20),
@@ -30,7 +31,7 @@ class RoleScreen extends StatelessWidget {
                     },
                     icon: const Icon(Icons.person),
                     label: TextWidget.buildText( text: 
-                      'ผู้ใช้งานทั่วไป', fontSize: 18
+                      context.l10n.roleUser, fontSize: 18
                     ),
                   ),
                 ),
@@ -44,7 +45,7 @@ class RoleScreen extends StatelessWidget {
                     },
                     icon: const Icon(Icons.business),
                     label: TextWidget.buildText( text: 
-                      'ผู้ให้บริการหอพัก', fontSize: 18
+                      context.l10n.roleOwner, fontSize: 18
                     ),
                   ),
                 ),

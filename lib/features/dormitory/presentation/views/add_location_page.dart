@@ -1,3 +1,4 @@
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/features/dormitory/presentation/views/edit_location_page.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -5,7 +6,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class AddLocation extends StatefulWidget {
   final Function(LatLng) onLocationChanged;
-  final LatLng? initialLocation; // สามารถเป็น null ได้
+  final LatLng? initialLocation;
 
   const AddLocation({
     super.key,
@@ -18,7 +19,7 @@ class AddLocation extends StatefulWidget {
 }
 
 class _AddLocationState extends State<AddLocation> {
-  late LatLng _currentLocation;
+  LatLng? _currentLocation;
   bool _isLocationServiceEnabled = false;
   bool _isLocationPermissionGranted = false;
 
@@ -27,18 +28,15 @@ class _AddLocationState extends State<AddLocation> {
     super.initState();
     _checkLocationPermission();
   }
-
-  // ตรวจสอบการเปิดใช้บริการตำแหน่งและการอนุญาต
   Future<void> _checkLocationPermission() async {
-    // ตรวจสอบการเปิดใช้บริการตำแหน่ง
     _isLocationServiceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!mounted) return;
     if (!_isLocationServiceEnabled) {
       _showLocationServiceDisabledDialog();
       return;
     }
-
-    // ตรวจสอบสิทธิ์การเข้าถึงตำแหน่ง
     LocationPermission permission = await Geolocator.checkPermission();
+    if (!mounted) return;
     if (permission == LocationPermission.denied) {
       bool userAccepted = await _showPermissionDialog();
       if (userAccepted) {
@@ -46,6 +44,7 @@ class _AddLocationState extends State<AddLocation> {
       }
     }
 
+    if (!mounted) return;
     if (permission == LocationPermission.deniedForever) {
       await _showPermissionDeniedForeverDialog();
       return;
@@ -58,8 +57,9 @@ class _AddLocationState extends State<AddLocation> {
     });
 
     if (_isLocationPermissionGranted) {
-      _currentLocation = await _getCurrentLocation();
-      setState(() {}); // อัปเดต UI
+      final current = await _getCurrentLocation();
+      if (!mounted) return;
+      setState(() => _currentLocation = current);
     }
   }
 
@@ -67,12 +67,12 @@ class _AddLocationState extends State<AddLocation> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('ไม่สามารถเปิดบริการตำแหน่ง'),
-        content: const Text('โปรดเปิดบริการตำแหน่งในการตั้งค่าอุปกรณ์ของคุณ'),
+        title: Text(context.l10n.locationServiceDisabledTitle),
+        content: Text(context.l10n.locationServiceDisabledMessage),
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('ปิด'),
+            child: Text(context.l10n.commonClose),
           ),
         ],
       ),
@@ -83,18 +83,16 @@ class _AddLocationState extends State<AddLocation> {
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('ขอสิทธิ์เข้าถึงตำแหน่ง'),
-            content: const Text(
-              'แอปนี้ต้องการเข้าถึงตำแหน่งของคุณเพื่อระบุตำแหน่งของหมุดในแผนที่ คุณต้องการอนุญาตหรือไม่?',
-            ),
+            title: Text(context.l10n.locationPermissionTitle),
+            content: Text(context.l10n.locationPermissionMessage),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('ปฏิเสธ'),
+                child: Text(context.l10n.locationDeny),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('อนุญาต'),
+                child: Text(context.l10n.locationAllow),
               ),
             ],
           ),
@@ -106,18 +104,16 @@ class _AddLocationState extends State<AddLocation> {
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('ไม่สามารถเข้าถึงตำแหน่งได้'),
-        content: const Text(
-          'คุณได้บล็อกการเข้าถึงตำแหน่ง หากต้องการเปิดใช้งาน โปรดไปที่การตั้งค่าและอนุญาตสิทธิ์ให้แอปนี้',
-        ),
+        title: Text(context.l10n.locationDeniedForeverTitle),
+        content: Text(context.l10n.locationDeniedForeverMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('ปิด'),
+            child: Text(context.l10n.commonClose),
           ),
           ElevatedButton(
             onPressed: () => Geolocator.openAppSettings(),
-            child: const Text('ไปที่การตั้งค่า'),
+            child: Text(context.l10n.locationOpenSettings),
           ),
         ],
       ),
@@ -134,7 +130,10 @@ class _AddLocationState extends State<AddLocation> {
       context,
       MaterialPageRoute(
         builder: (context) =>
-            EditLocationScreen(initialLocation: _currentLocation),
+            EditLocationScreen(
+                initialLocation: _currentLocation ??
+                    widget.initialLocation ??
+                    const LatLng(0, 0)),
       ),
     );
     if (newLocation != null) {
@@ -151,10 +150,10 @@ class _AddLocationState extends State<AddLocation> {
             }
           : () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('โปรดให้สิทธิ์เข้าถึงตำแหน่ง')),
+                SnackBar(content: Text(context.l10n.locationPermissionRequired)),
               );
             },
-      child: const Text('แก้ไขตำแหน่งหมุด'),
+      child: Text(context.l10n.editPin),
     );
   }
 }

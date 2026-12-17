@@ -1,49 +1,51 @@
-import 'dart:async';
+import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_view_model.dart';
 import 'package:dorm_app/features/profile/data/datasources/user_remote_datasource.dart';
 import 'package:dorm_app/features/profile/data/models/user_profile_model.dart';
-import 'package:flutter/foundation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
 
-class ProfileViewModel extends ChangeNotifier {
-  ProfileViewModel({required this.userId, FirestoreServiceUser? dataSource})
-      : _dataSource = dataSource ?? FirestoreServiceUser() {
-    _subscription = _dataSource.getUserStream(userId).listen(
-      (DocumentSnapshot doc) {
-        final data = doc.data() as Map<String, dynamic>?;
-        _profile = data == null ? null : UserProfile.fromMap(data);
-        _isLoading = false;
-        _error = null;
-        notifyListeners();
-      },
-      onError: (Object e) {
-        _isLoading = false;
-        _error = e;
-        notifyListeners();
-      },
-    );
-  }
+/// Live profile of the signed-in user, shared by the profile pages.
+class ProfileViewModel extends BaseViewModel {
+  ProfileViewModel({
+    FirestoreServiceUser? dataSource,
+    FirebaseAuth? auth,
+    ImagePicker? picker,
+  })  : _dataSource = dataSource ?? FirestoreServiceUser(),
+        userId = (auth ?? FirebaseAuth.instance).currentUser?.uid,
+        _picker = picker ?? ImagePicker();
 
-  final String userId;
   final FirestoreServiceUser _dataSource;
-  late final StreamSubscription<DocumentSnapshot> _subscription;
+  final ImagePicker _picker;
+  final String? userId;
 
-  UserProfile? _profile;
-  bool _isLoading = true;
-  Object? _error;
-
-  UserProfile? get profile => _profile;
-  bool get isLoading => _isLoading;
-  Object? get error => _error;
+  UserProfile? profile;
 
   String? get avatarUrl {
-    final url = _profile?.profilePictureURL;
+    final url = profile?.profilePictureURL;
     return (url != null && url.startsWith('http')) ? url : null;
   }
 
   @override
-  void dispose() {
-    _subscription.cancel();
-    super.dispose();
+  Future<void> onInit() async {
+    final uid = userId;
+    if (uid == null) return;
+    subscribe<DocumentSnapshot>(_dataSource.getUserStream(uid), (doc) {
+      final data = doc.data() as Map<String, dynamic>?;
+      profile = data == null ? null : UserProfile.fromMap(data);
+    });
   }
+
+  Future<File?> pickImage() async {
+    final picked = await _picker.pickImage(source: ImageSource.gallery);
+    return picked == null ? null : File(picked.path);
+  }
+
+  Future<void> changePhoto(File image) => runBusy(() async {
+        final uid = userId;
+        if (uid == null) throw StateError('Not signed in');
+        await _dataSource.uploadProfileImage(uid, image);
+      });
 }

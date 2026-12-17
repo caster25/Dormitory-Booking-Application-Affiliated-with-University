@@ -108,28 +108,50 @@ class ChatEncryptionSession {
     return other is String ? other : null;
   }
 
-  String displayText(Map<String, dynamic> m) {
+  String displayText(Map<String, dynamic> m,
+      [LockedMessageLabels labels = LockedMessageLabels.thai]) {
     if (m['enc'] != algorithm) return '${m['text'] ?? ''}';
     final isMine = m['senderId'] == myUid;
     final mineInMessage = isMine ? m['senderPub'] : m['recipientPub'];
-    if (mineInMessage != _myPublicKey) {
-      return '🔒 ข้อความนี้เข้ารหัสไว้กับอุปกรณ์เครื่องอื่น';
-    }
+    if (mineInMessage != _myPublicKey) return '🔒 ${labels.otherDevice}';
     final box = _boxes[_otherPublicKeyOf(m)];
-    if (box == null) return '🔒 กำลังถอดรหัส...';
+    if (box == null) return '🔒 ${labels.decrypting}';
     try {
       return box.decrypt('${m['ct']}', aad: roomId);
     } catch (_) {
-      return '🔒 ถอดรหัสไม่สำเร็จ';
+      return '🔒 ${labels.failed}';
     }
   }
 }
 
+/// Placeholder texts shown instead of a message that cannot be read.
+class LockedMessageLabels {
+  const LockedMessageLabels({
+    required this.otherDevice,
+    required this.decrypting,
+    required this.failed,
+    required this.encrypted,
+  });
+
+  static const thai = LockedMessageLabels(
+    otherDevice: 'ข้อความนี้เข้ารหัสไว้กับอุปกรณ์เครื่องอื่น',
+    decrypting: 'กำลังถอดรหัส...',
+    failed: 'ถอดรหัสไม่สำเร็จ',
+    encrypted: 'ข้อความที่เข้ารหัส',
+  );
+
+  final String otherDevice;
+  final String decrypting;
+  final String failed;
+  final String encrypted;
+}
+
 String chatMessageText(
-    ChatEncryptionSession? session, Map<String, dynamic> message) {
-  if (session != null) return session.displayText(message);
+    ChatEncryptionSession? session, Map<String, dynamic> message,
+    [LockedMessageLabels labels = LockedMessageLabels.thai]) {
+  if (session != null) return session.displayText(message, labels);
   if (message['enc'] == ChatEncryptionSession.algorithm) {
-    return '🔒 ข้อความที่เข้ารหัส';
+    return '🔒 ${labels.encrypted}';
   }
   return '${message['text'] ?? ''}';
 }

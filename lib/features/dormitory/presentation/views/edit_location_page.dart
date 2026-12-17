@@ -1,63 +1,39 @@
-import 'dart:async';
-
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
+import 'package:dorm_app/features/dormitory/presentation/viewmodels/edit_location_vm.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-class EditLocationScreen extends StatefulWidget {
-  final LatLng initialLocation;
-
+class EditLocationScreen extends BasePage<EditLocationViewModel> {
   const EditLocationScreen({super.key, required this.initialLocation});
 
-  @override
-  // ignore: library_private_types_in_public_api
-  _EditLocationScreenState createState() => _EditLocationScreenState();
-}
-
-class _EditLocationScreenState extends State<EditLocationScreen> {
-  LatLng _currentLocation = const LatLng(0, 0);
-  final Completer<GoogleMapController> _mapController = Completer();
+  final LatLng initialLocation;
 
   @override
-  void initState() {
-    super.initState();
-    _currentLocation = widget.initialLocation;
-  }
+  EditLocationViewModel createViewModel(BuildContext context) =>
+      EditLocationViewModel(initialLocation);
 
   @override
-  Widget build(BuildContext context) {
-    print("EditLocationScreen is being displayed");
+  Widget buildContent(BuildContext context, EditLocationViewModel vm) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('แก้ไขตำแหน่งหมุด'),
+        title: Text(context.l10n.editPin),
         actions: [
           IconButton(
             icon: const Icon(Icons.check),
-            onPressed: () {
-              Navigator.pop(context, _currentLocation);
-            },
+            onPressed: () => Navigator.pop(context, vm.location),
           ),
         ],
       ),
       body: Stack(
         children: [
           GoogleMap(
-            onMapCreated: (GoogleMapController controller) {
-              _mapController.complete(controller);
-            },
-            initialCameraPosition: CameraPosition(
-              target: _currentLocation,
-              zoom: 14.0,
-            ),
-            onCameraMove: (CameraPosition position) {
-              _currentLocation = position.target;
-            },
+            initialCameraPosition:
+                CameraPosition(target: initialLocation, zoom: 14),
+            onCameraMove: (position) => vm.moveTo(position.target),
           ),
           const Center(
-            child: Icon(
-              Icons.location_pin,
-              size: 50,
-              color: Colors.red,
-            ),
+            child: Icon(Icons.location_pin, size: 50, color: Colors.red),
           ),
         ],
       ),

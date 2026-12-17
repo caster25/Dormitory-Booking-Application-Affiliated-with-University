@@ -1,9 +1,9 @@
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/theme/app_colors.dart';
 import 'package:dorm_app/features/notification/presentation/views/owner_notification_page.dart';
 import 'package:dorm_app/features/notification/presentation/views/user_notification_page.dart';
 import 'package:flutter/material.dart';
 
-// กำหนดสีและธีมเริ่มต้น
 const Color defaultBackgroundColor = ColorsApp.primary01;
 const IconThemeData defaultIconTheme = IconThemeData(color: Colors.black);
 
@@ -35,7 +35,7 @@ AppBar getAppBar({
   required bool isOwner,
 }) {
   return buildAppBar(
-    title: getTitle(index, isOwner: isOwner),
+    title: getTitle(context, index, isOwner: isOwner),
     context: context,
     actions: [
       IconButton(
@@ -55,9 +55,10 @@ AppBar getAppBar({
   );
 }
 
-String getTitle(int index, {required bool isOwner}) {
-  const userTitles = ['หน้าแรก', 'หอพัก', '', 'ข้อมูลส่วนตัว'];
-  const ownerTitles = ['หน้าแรก', 'รายการหอพัก', 'ข้อมูลส่วนตัว', ''];
+String getTitle(BuildContext context, int index, {required bool isOwner}) {
+  final l10n = context.l10n;
+  final userTitles = [l10n.navHome, l10n.navDormitories, '', l10n.navProfile];
+  final ownerTitles = [l10n.navHome, l10n.navDormList, l10n.navProfile, ''];
 
   final titles = isOwner ? ownerTitles : userTitles;
   return titles[
@@ -86,11 +87,12 @@ AppBar buildCustomAppBar({
 AppBar buildAddDormitoryAppBar({
   required BuildContext context,
   required VoidCallback onSubmit,
-  String title = 'เพิ่มหอพัก',
+  String? title,
   Color backgroundColor = defaultBackgroundColor,
 }) {
+  final l10n = context.l10n;
   return buildAppBar(
-    title: title,
+    title: title ?? l10n.dormAddTitle,
     context: context,
     backgroundColor: backgroundColor,
     actions: [
@@ -99,25 +101,23 @@ AppBar buildAddDormitoryAppBar({
         onPressed: () {
           showDialog(
             context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: const Text('ยืนยันการเพิ่มข้อมูล'),
-                content: const Text('คุณแน่ใจหรือไม่ว่าจะเพิ่มข้อมูลนี้?'),
-                actions: <Widget>[
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('ยกเลิก'),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      onSubmit();
-                      Navigator.of(context).pop();
-                    },
-                    child: const Text('ยืนยัน'),
-                  ),
-                ],
-              );
-            },
+            builder: (dialogContext) => AlertDialog(
+              title: Text(l10n.dormAddConfirmTitle),
+              content: Text(l10n.dormAddConfirmMessage),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(l10n.commonCancel),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                    onSubmit();
+                  },
+                  child: Text(l10n.commonConfirm),
+                ),
+              ],
+            ),
           );
         },
       ),

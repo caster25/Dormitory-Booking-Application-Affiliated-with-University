@@ -1,42 +1,42 @@
-import 'package:dorm_app/core/theme/app_colors.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
+import 'package:dorm_app/core/l10n/locale_provider.dart';
+import 'package:dorm_app/core/widgets/app_bar_widget.dart';
+import 'package:dorm_app/features/settings/presentation/viewmodels/language_vm.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class LanguageScreen extends StatelessWidget {
+class LanguageScreen extends BasePage<LanguageViewModel> {
   const LanguageScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  LanguageViewModel createViewModel(BuildContext context) =>
+      LanguageViewModel(context.read<LocaleProvider>());
+
+  @override
+  Widget buildContent(BuildContext context, LanguageViewModel vm) {
+    final l10n = context.l10n;
+    final options = <String?, String>{
+      null: l10n.languageSystem,
+      'th': l10n.languageThai,
+      'en': l10n.languageEnglish,
+    };
     return Scaffold(
-      
-      appBar: AppBar(
-        backgroundColor: ColorsApp.primary01,
-        title: const Text('เลือกภาษา'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          ListTile(
-            title: const Text('ภาษาไทย'),
-            onTap: () {
-              // Code to change language to Thai
-              _changeLanguage(context, 'th');
-            },
-          ),
-          ListTile(
-            title: const Text('English'),
-            onTap: () {
-              // Code to change language to English
-              _changeLanguage(context, 'en');
-            },
-          ),
-          // Add more languages here
-        ],
+      appBar: buildAppBar(title: l10n.languageTitle, context: context),
+      body: RadioGroup<String?>(
+        groupValue: vm.selectedCode,
+        onChanged: vm.select,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            for (final entry in options.entries)
+              RadioListTile<String?>(
+                value: entry.key,
+                title: Text(entry.value),
+              ),
+          ],
+        ),
       ),
     );
-  }
-
-  void _changeLanguage(BuildContext context, String languageCode) {
-    // Function to change language
-    // Example: Change app language and refresh the app
   }
 }

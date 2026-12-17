@@ -1,159 +1,104 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/dorm_labels.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
+import 'package:dorm_app/features/dormitory/presentation/viewmodels/owner_dorms_vm.dart';
 import 'package:dorm_app/features/dormitory/presentation/views/dorm_add_page.dart';
-import 'package:dorm_app/features/dormitory/presentation/views/dorm_review_page.dart';
 import 'package:dorm_app/features/dormitory/presentation/views/dorm_edit_page.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:dorm_app/features/dormitory/presentation/views/dorm_review_page.dart';
+import 'package:dorm_app/features/dormitory/presentation/widgets/dorm_thumbnail.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
-class DormitoryListScreen extends StatelessWidget {
+class DormitoryListScreen extends BasePage<OwnerDormsViewModel> {
   const DormitoryListScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final String? currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    final formatNumber = NumberFormat('#,##0');
+  OwnerDormsViewModel createViewModel(BuildContext context) =>
+      OwnerDormsViewModel();
 
+  @override
+  Widget buildContent(BuildContext context, OwnerDormsViewModel vm) {
+    final l10n = context.l10n;
     return Scaffold(
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('dormitories')
-            .where('submittedBy', isEqualTo: currentUserId)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (snapshot.hasError) {
-            return const Center(child: Text('เกิดข้อผิดพลาดในการดึงข้อมูล'));
-          }
-
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+      body: ViewStateBuilder(
+        viewModel: vm,
+        errorBuilder: (context, _) => Center(child: Text(l10n.commonLoadError)),
+        builder: (context) {
+          if (vm.dorms.isEmpty) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  TextWidget.buildText(text: 'ยังไม่มีข้อมูลหอพัก'),
+                  TextWidget.buildText(text: l10n.dormNoDormitories),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () {
-                      // ไปยังหน้าสำหรับเพิ่มหอพัก
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const DormitoryFormScreen(),
-                        ),
-                      );
-                    },
-                    child: TextWidget.buildText(text: 'เพิ่มหอพัก +'),
+                    onPressed: () => _push(context, const DormitoryFormScreen()),
+                    child: TextWidget.buildText(text: l10n.dormAddButton),
                   ),
                 ],
               ),
             );
           }
-
-          final int dormitoryCount = snapshot.data!.docs.length;
-
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(16),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    TextWidget.buildText(text: 
-                      'จำนวนหอพักที่คุณเป็นเจ้าของ: $dormitoryCount',fontSize: 18, isBold: true
+                    Flexible(
+                      child: TextWidget.buildText(
+                          text: l10n.dormOwnedCount(vm.dorms.length),
+                          fontSize: 18,
+                          isBold: true),
                     ),
                     IconButton(
                       icon: const Icon(Icons.add),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const DormitoryFormScreen(),
-                          ),
-                        );
-                      },
+                      onPressed: () =>
+                          _push(context, const DormitoryFormScreen()),
                     ),
                   ],
                 ),
               ),
               Expanded(
                 child: ListView.builder(
-                  itemCount: dormitoryCount,
+                  itemCount: vm.dorms.length,
                   itemBuilder: (context, index) {
-                    var dormitory = snapshot.data!.docs[index].data()
-                        as Map<String, dynamic>;
-                    String dormId = snapshot.data!.docs[index].id;
-                    String dormName = dormitory['name'] ?? 'ไม่มีชื่อ';
-                    String roomType =
-                        dormitory['roomType'] ?? 'ไม่มีประเภทห้อง';
-                    String dormType =
-                        dormitory['dormType'] ?? 'ไม่มีประเภทหอพัก';
-                    int totalRooms = dormitory['totalRooms'];
-                    int dormPrice = dormitory['price']?.toInt() ?? 0;
-                    int availableRooms =
-                        dormitory['availableRooms']?.toInt() ?? 0;
-                    // ดึง URL ของรูปภาพแรก
-                    List<dynamic> images = dormitory['imageUrl'] ?? [];
-                    String imageUrl = (images.isNotEmpty && images[0] is String)
-                        ? images[0]
-                        : '';
-
+                    final doc = vm.dorms[index];
+                    final dorm = doc.data();
                     return Card(
                       margin: const EdgeInsets.all(10),
                       child: InkWell(
-                        onTap: () {
-                          // เมื่อกดที่การ์ดแล้วไปยังหน้าที่แตกต่างออกไป
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => DormReview(
-                                dormitoryId: dormId,
-                                dormitory:
-                                    dormitory, // ส่งข้อมูลหอพักไปยังหน้าใหม่
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: () => _push(context,
+                            DormReview(dormitoryId: doc.id, dormitory: dorm)),
                         child: ListTile(
-                          leading: imageUrl.isNotEmpty
-                              ? Image.network(
-                                  imageUrl,
-                                  width: 50,
-                                  height: 50,
-                                  fit: BoxFit.cover,
-                                )
-                              : const Icon(Icons.image, size: 50),
-                          title: TextWidget.buildText(text: 
-                            '$dormName ($roomType, $dormType)',
-
-                          ),
+                          leading: DormThumbnail(dorm: dorm),
+                          title: TextWidget.buildText(text: l10n.dormTitle(dorm)),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              TextWidget.buildText(text: 
-                                  'ราคา: ${formatNumber.format(dormPrice)}  บาท/เทอม'),
-                              TextWidget.buildText(text: 'ห้องทั้งหมด: $totalRooms ห้อง'),
-                              TextWidget.buildText(text: 'ห้องว่าง: $availableRooms ห้อง'),
+                              TextWidget.buildText(
+                                  text: l10n.labelValue(
+                                      l10n.labelPrice,
+                                      l10n.unitBahtPerTerm(
+                                          context.formatNumber(dorm['price'])))),
+                              TextWidget.buildText(
+                                  text: l10n.labelValue(l10n.labelTotalRooms,
+                                      l10n.unitRooms(dorm['totalRooms'] ?? 0))),
+                              TextWidget.buildText(
+                                  text: l10n.labelValue(
+                                      l10n.labelAvailableRooms,
+                                      l10n.unitRooms(
+                                          dorm['availableRooms'] ?? 0))),
                             ],
                           ),
                           trailing: IconButton(
                             icon: const Icon(Icons.edit),
-                            onPressed: () {
-                              // กดปุ่ม edit เพื่อแก้ไขหอพัก
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => DormitoryEditDetailsScreen(
-                                    dormitoryId: dormId,
-                                    dormitory: dormitory,
-                                  ),
-                                ),
-                              );
-                            },
+                            onPressed: () => _push(
+                              context,
+                              DormitoryEditDetailsScreen(
+                                  dormitoryId: doc.id, dormitory: dorm),
+                            ),
                           ),
                         ),
                       ),
@@ -167,4 +112,7 @@ class DormitoryListScreen extends StatelessWidget {
       ),
     );
   }
+
+  void _push(BuildContext context, Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 }

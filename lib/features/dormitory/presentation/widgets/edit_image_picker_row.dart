@@ -1,119 +1,60 @@
+import 'dart:io';
+
+import 'package:dorm_app/core/widgets/full_screen_image.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 
-class ImagePickerRowd extends StatefulWidget {
-  final List<String> selectedImages; // ให้เป็น List<String> แทน dynamic
-  final Function(int) onDeleteImage;
+/// Shows already-uploaded images (by URL) followed by newly picked files.
+class EditImageRow extends StatelessWidget {
+  const EditImageRow({
+    super.key,
+    required this.imageUrls,
+    required this.newImages,
+    required this.onDeleteUrl,
+    required this.onDeleteFile,
+  });
 
-  const ImagePickerRowd({
-    Key? key,
-    required this.selectedImages,
-    required this.onDeleteImage,
-  }) : super(key: key);
-
-  @override
-  _ImagePickerRowdState createState() => _ImagePickerRowdState();
-}
-
-class _ImagePickerRowdState extends State<ImagePickerRowd> {
-  late List<String> imageUrls;
-  late List<Alignment> imageAlignments;
-
-  @override
-  void initState() {
-    super.initState();
-    imageUrls = widget.selectedImages; // ใช้ selectedImages ที่ส่งมาจากภายนอก
-    imageAlignments = List.generate(imageUrls.length, (index) => Alignment.topLeft);  // ตั้งค่าเริ่มต้นตำแหน่ง
-  }
-
-  // ฟังก์ชันลบภาพจาก Firebase
-  void _deleteImage(String imageUrl) async {
-    try {
-      await FirebaseStorage.instance.refFromURL(imageUrl).delete();
-      setState(() {
-        int index = imageUrls.indexOf(imageUrl);
-        if (index != -1) {
-          imageUrls.removeAt(index);
-          imageAlignments.removeAt(index);  // ลบตำแหน่งที่ตรงกับภาพ
-        }
-      });
-    } catch (e) {
-      print("Error deleting image: $e");
-    }
-  }
-
-  // ฟังก์ชันปรับตำแหน่งภาพ
-  void _updateImagePosition(int index, Alignment alignment) {
-    if (index >= 0 && index < imageAlignments.length) {
-      setState(() {
-        imageAlignments[index] = alignment;
-      });
-    }
-  }
+  final List<String> imageUrls;
+  final List<File> newImages;
+  final ValueChanged<int> onDeleteUrl;
+  final ValueChanged<int> onDeleteFile;
 
   @override
   Widget build(BuildContext context) {
+    final count = imageUrls.length + newImages.length;
     return SizedBox(
-      height: 200,
-      child: ListView.builder(
+      height: 160,
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: widget.selectedImages.length,
+        itemCount: count,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
+          final isUrl = index < imageUrls.length;
+          final fileIndex = index - imageUrls.length;
+          final image = isUrl
+              ? Image.network(imageUrls[index],
+                  width: 150, height: 150, fit: BoxFit.cover)
+              : Image.file(newImages[fileIndex],
+                  width: 150, height: 150, fit: BoxFit.cover);
           return Stack(
             children: [
-              // ใช้ Draggable เพื่อให้สามารถลากภาพ
-              Draggable<int>(
-                data: index,  // เก็บดัชนีของภาพที่ลาก
-                child: Align(
-                  alignment: imageAlignments.isNotEmpty
-                      ? imageAlignments[index]
-                      : Alignment.topLeft,  // ตรวจสอบว่า imageAlignments ไม่ว่าง
-                  child: Image.network(
-                    widget.selectedImages[index],
-                    width: 150,
-                    height: 150,
-                    fit: BoxFit.cover,
-                  ),
+              GestureDetector(
+                onTap: () => FullScreenImage.open(
+                  context,
+                  imageUrl: isUrl ? imageUrls[index] : null,
+                  file: isUrl ? null : newImages[fileIndex],
                 ),
-                feedback: Material(  // ขณะลากภาพ
-                  color: Colors.transparent,
-                  child: Image.network(
-                    widget.selectedImages[index],
-                    width: 150,
-                    height: 150,
-                    fit: BoxFit.cover,
-                  ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: image,
                 ),
-                childWhenDragging: Container(),  // ขณะที่ภาพถูกลากไป
               ),
-              // ใช้ DragTarget เพื่อให้ตำแหน่งของภาพสามารถถูกวางลงได้
               Positioned(
                 top: 0,
                 right: 0,
                 child: IconButton(
                   icon: const Icon(Icons.delete, color: Colors.red),
-                  onPressed: () {
-                    widget.onDeleteImage(index); // เรียกฟังก์ชันลบภาพที่ส่งมาจากภายนอก
-                  },
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                left: 0,
-                child: DragTarget<int>(
-                  onAccept: (receivedIndex) {
-                    setState(() {
-                      imageAlignments[receivedIndex] = Alignment.bottomRight;  // ตั้งค่าตำแหน่งที่ถูกวาง
-                    });
-                  },
-                  builder: (context, candidateData, rejectedData) {
-                    return IconButton(
-                      icon: const Icon(Icons.drag_handle, color: Colors.blue),
-                      onPressed: () {
-                        _updateImagePosition(index, Alignment.bottomRight);
-                      },
-                    );
-                  },
+                  onPressed: () =>
+                      isUrl ? onDeleteUrl(index) : onDeleteFile(fileIndex),
                 ),
               ),
             ],

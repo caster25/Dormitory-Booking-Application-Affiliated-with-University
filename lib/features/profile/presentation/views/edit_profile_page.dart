@@ -1,268 +1,143 @@
-// ignore_for_file: use_build_context_synchronously
-
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/core/widgets/button_widget.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
+import 'package:dorm_app/features/profile/presentation/viewmodels/edit_profile_vm.dart';
 import 'package:flutter/material.dart';
-import 'package:dorm_app/core/security/field_cipher.dart';
 
-class EditProfilePage extends StatefulWidget {
-  final String userId;
-
+class EditProfilePage extends BasePage<EditProfileViewModel> {
   const EditProfilePage({super.key, required this.userId});
 
-  @override
-  State<EditProfilePage> createState() => _EditProfilePageState();
-}
-
-class _EditProfilePageState extends State<EditProfilePage> {
-  late TextEditingController nameController;
-  late TextEditingController fullNameController;
-  late TextEditingController phoneController;
-  bool isLoading = true;
-  late String originalName;
-  late String originalFullName;
-  late String originalPhone;
+  final String userId;
 
   @override
-  void initState() {
-    super.initState();
-    nameController = TextEditingController();
-    fullNameController = TextEditingController();
-    phoneController = TextEditingController();
-    _loadUserData();
+  EditProfileViewModel createViewModel(BuildContext context) =>
+      EditProfileViewModel(userId);
+
+  @override
+  Widget buildContent(BuildContext context, EditProfileViewModel vm) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: buildAppBar(title: l10n.profileEditTitle, context: context),
+      body: ViewStateBuilder(
+        viewModel: vm,
+        builder: (context) {
+          if (!vm.userFound) return Center(child: Text(l10n.userNotFound));
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _field(l10n.profileUsername, l10n.profileUsername, vm.username),
+                _field(l10n.profileFullname, l10n.profileFullnameHint,
+                    vm.fullname),
+                _field(l10n.labelPhone, l10n.profilePhoneHint, vm.phone,
+                    keyboardType: TextInputType.phone),
+                const SizedBox(height: 10),
+                Center(
+                  child: CustomButton(
+                    label: l10n.commonSave,
+                    onPressed: () {
+                      if (!vm.isBusy) _confirm(context, vm);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
-  Future<void> _loadUserData() async {
-    try {
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.userId)
-          .get();
-
-      if (userDoc.exists) {
-        var userData = userDoc.data() as Map<String, dynamic>;
-        originalName = userData['username'] ?? '';
-        originalFullName = userData['fullname'] ?? '';
-        originalPhone = FieldCipher.instance.decrypt(userData['numphone'], field: EncryptedFields.phone) ?? '';
-
-        nameController.text = originalName;
-        fullNameController.text = originalFullName;
-        phoneController.text = originalPhone;
-      } else {
-        _showErrorDialog('ไม่พบข้อมูลผู้ใช้');
-        Navigator.pop(context);
-      }
-    } catch (error) {
-      _showErrorDialog('เกิดข้อผิดพลาด: $error');
-    } finally {
-      setState(() {
-        isLoading = false;
-      });
-    }
+  Widget _field(String label, String hint, TextEditingController controller,
+      {TextInputType? keyboardType}) {
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(10));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextWidget.buildText(text: label, fontSize: 18),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: controller,
+            keyboardType: keyboardType,
+            decoration: InputDecoration(
+              hintText: hint,
+              border: border,
+              focusedBorder: border.copyWith(
+                  borderSide: const BorderSide(color: Colors.blue)),
+              filled: true,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  bool _hasChanges() {
-    return nameController.text != originalName ||
-        fullNameController.text != originalFullName ||
-        phoneController.text != originalPhone;
-  }
-
-  void _confirmUpdate() {
-    if (!_hasChanges()) {
-      _showErrorDialog('ไม่มีการเปลี่ยนแปลงข้อมูล');
+  Future<void> _confirm(BuildContext context, EditProfileViewModel vm) async {
+    final l10n = context.l10n;
+    final issue = vm.validate();
+    if (issue != null) {
+      await _message(
+        context,
+        l10n.commonError,
+        switch (issue) {
+          EditProfileIssue.noChanges => l10n.dormEditNoChanges,
+          EditProfileIssue.incomplete => l10n.profileIncomplete,
+          EditProfileIssue.invalidPhone => l10n.profileInvalidPhone,
+        },
+      );
       return;
     }
 
-    if (_validateInputs()) {
-      showDialog(
-        context: context,
-        builder: (context) {
-          return AlertDialog(
-            title: TextWidget.buildText(
-              text: 'ยืนยันการเปลี่ยนแปลงข้อมูล',
-              fontSize: 18,
-            ),
-            content: TextWidget.buildText(
-                text: 'คุณแน่ใจว่าต้องการบันทึกการเปลี่ยนแปลงข้อมูลนี้?'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  _updateUserData();
-                },
-                child: TextWidget.buildText(text: 'ใช่'),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: TextWidget.buildText(text: 'ไม่'),
-              ),
-            ],
-          );
-        },
-      );
-    }
-  }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.profileSaveConfirmTitle),
+        content: Text(l10n.profileSaveConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.commonYes),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonNo),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
 
-  bool _validateInputs() {
-    if (nameController.text.isEmpty ||
-        fullNameController.text.isEmpty ||
-        phoneController.text.isEmpty) {
-      _showErrorDialog('กรุณากรอกข้อมูลให้ครบถ้วน');
-      return false;
-    }
-
-    if (phoneController.text.length < 10 || phoneController.text.length > 10) {
-      _showErrorDialog('กรุณากรอกเบอร์โทร 10 หลัก');
-      return false;
-    }
-
-    return true;
-  }
-
-  Future<void> _updateUserData() async {
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.userId)
-          .update({
-        'username': nameController.text,
-        'fullname': fullNameController.text,
-        'numphone': FieldCipher.instance.encrypt(phoneController.text, field: EncryptedFields.phone),
-      });
-      _showSuccessDialog();
-    } catch (error) {
-      _showErrorDialog('เกิดข้อผิดพลาด: $error');
+      await vm.save();
+    } catch (e) {
+      if (context.mounted) {
+        await _message(context, l10n.commonError, l10n.commonErrorWithDetail(e));
+      }
+      return;
     }
+    if (!context.mounted) return;
+    await _message(context, l10n.commonSuccess, l10n.profileSaved);
+    if (context.mounted) Navigator.pop(context);
   }
 
-  void _showErrorDialog(String message) {
-    showDialog(
+  Future<void> _message(BuildContext context, String title, String message) {
+    return showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: TextWidget.buildText(text: 'ข้อผิดพลาด', fontSize: 18),
-          content: TextWidget.buildText(text: message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: TextWidget.buildText(text: 'ตกลง'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _showSuccessDialog() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: TextWidget.buildText(text: 'สำเร็จ', fontSize: 18),
-          content: TextWidget.buildText(text: 'ข้อมูลได้รับการอัปเดตแล้ว'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // ปิด Dialog
-                Navigator.pop(context); // กลับไปหน้าก่อนหน้า
-              },
-              child: TextWidget.buildText(text: 'ตกลง'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    nameController.dispose();
-    fullNameController.dispose();
-    phoneController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: buildAppBar(title: 'แก้ไขข้อมูลส่วนตัว', context: context),
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Padding(
-              padding: const EdgeInsets.all(20),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextWidget.buildText(text: 'ชื่อโปรไฟล์', fontSize: 18),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: nameController,
-                      decoration: InputDecoration(
-                        hintText: "ชื่อโปรไฟล์",
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10.0),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10.0),
-                          borderSide: const BorderSide(color: Colors.blue),
-                        ),
-                        filled: true,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    TextWidget.buildText(text: 'ชื่อ-นามสกุล', fontSize: 18),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: fullNameController,
-                      decoration: InputDecoration(
-                        hintText: "กรอกชื่อ-นามสกุล",
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10.0),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10.0),
-                          borderSide: const BorderSide(color: Colors.blue),
-                        ),
-                        filled: true,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    TextWidget.buildText(text: 'เบอร์โทร', fontSize: 18),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: phoneController,
-                      decoration: InputDecoration(
-                        hintText: "กรอกเบอร์โทรใหม่",
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10.0),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10.0),
-                          borderSide: const BorderSide(color: Colors.blue),
-                        ),
-                        filled: true,
-                      ),
-                      keyboardType: TextInputType.phone,
-                    ),
-                    const SizedBox(height: 30),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        CustomButton(
-                          label: 'บันทึก',
-                          onPressed: _confirmUpdate,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(context.l10n.commonOk),
+          ),
+        ],
+      ),
     );
   }
 }

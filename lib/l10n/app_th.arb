@@ -1,0 +1,525 @@
+{
+  "@@locale": "th",
+  "appName": "AccommoEase",
+  "commonOk": "ตกลง",
+  "commonCancel": "ยกเลิก",
+  "commonConfirm": "ยืนยัน",
+  "commonClose": "ปิด",
+  "commonSave": "บันทึก",
+  "commonDelete": "ลบ",
+  "commonError": "เกิดข้อผิดพลาด",
+  "commonErrorWithDetail": "เกิดข้อผิดพลาด: {error}",
+  "@commonErrorWithDetail": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "commonNoData": "ไม่มีข้อมูล",
+  "commonNotFound": "ไม่พบข้อมูล",
+  "commonLoadError": "เกิดข้อผิดพลาดในการดึงข้อมูล",
+  "commonNoName": "ไม่มีชื่อ",
+  "commonSuccess": "สำเร็จ",
+  "commonNotice": "แจ้งเตือน",
+  "commonUnknownUser": "ไม่ทราบชื่อ",
+  "commonLoginRequired": "กรุณาล็อกอินก่อน",
+  "unitBaht": "{amount} บาท",
+  "@unitBaht": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitBahtPerTerm": "{amount} บาท/เทอม",
+  "@unitBahtPerTerm": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitBahtPerUnit": "{amount} บาท/หน่วย",
+  "@unitBahtPerUnit": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitRooms": "{count} ห้อง",
+  "@unitRooms": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitPeople": "{count} คน",
+  "@unitPeople": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "settingsTitle": "การตั้งค่า",
+  "settingsLanguage": "ภาษา",
+  "languageTitle": "เลือกภาษา",
+  "languageSystem": "ตามระบบ",
+  "languageThai": "ภาษาไทย",
+  "languageEnglish": "English (อังกฤษ)",
+  "labelValue": "{label}: {value}",
+  "@labelValue": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitBahtPerMonth": "{amount} บาท/เดือน",
+  "@unitBahtPerMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "labelDormName": "ชื่อหอพัก",
+  "labelAvailableRooms": "จำนวนห้องว่าง",
+  "labelTotalRooms": "จำนวนห้องทั้งหมด",
+  "labelPrice": "ราคา",
+  "labelDormType": "ประเภทหอพัก",
+  "labelRoomType": "ประเภทห้อง",
+  "labelOccupants": "จำนวนคนพัก",
+  "labelResidents": "ผู้พักอาศัย",
+  "labelElectricity": "ค่าไฟ",
+  "labelWater": "ค่าน้ำ",
+  "labelSecurityDeposit": "ค่าประกันความเสียหาย",
+  "labelDeposit": "ค่ามัดจำ",
+  "labelMaintenanceFee": "ค่าบำรุงรักษา",
+  "labelMonthlyRent": "ค่ารายเดือน",
+  "labelFurnitureFee": "ค่าบริการเฟอร์นิเจอร์",
+  "labelAddress": "ที่อยู่",
+  "labelEquipment": "อุปกรณ์ในห้อง",
+  "labelRules": "กฎของหอพัก",
+  "labelContact": "ช่องทางการติดต่อ",
+  "labelEmail": "อีเมล",
+  "labelPhone": "เบอร์โทร",
+  "labelRating": "คะแนน",
+  "labelReview": "รีวิว",
+  "labelDate": "วันที่",
+  "labelUser": "ผู้ใช้",
+  "labelTenants": "ผู้เช่า",
+  "labelImages": "รูปภาพ",
+  "roomTypeFan": "ห้องพัดลม",
+  "roomTypeAir": "ห้องแอร์",
+  "dormTypeMale": "หอชาย",
+  "dormTypeFemale": "หอหญิง",
+  "dormTypeMixed": "หอรวม",
+  "ratingOutOf5": "คะแนน {rating}/5",
+  "@ratingOutOf5": {
+    "placeholders": {
+      "rating": {
+        "type": "Object"
+      }
+    }
+  },
+  "noReviewsYet": "ยังไม่มีการรีวิว",
+  "reviewCount": "({count} รีวิว)",
+  "@reviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "reviewsTitle": "รีวิว",
+  "loadingUsername": "กำลังโหลดชื่อผู้ใช้...",
+  "anonymousUser": "ผู้ใช้ไม่ระบุชื่อ",
+  "noImages": "ไม่มีรูปภาพ",
+  "notSpecified": "ไม่ระบุ",
+  "viewDetails": "ดูรายละเอียด",
+  "dormDetailTitle": "รายละเอียดหอพัก",
+  "dormDetailTitleWithName": "รายละเอียดหอพัก {name}",
+  "@dormDetailTitleWithName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "dormNotFound": "ไม่พบข้อมูลหอพัก",
+  "dormLocationIncomplete": "ข้อมูลหอพักนี้ยังไม่ครบถ้วน",
+  "dormNoDormitories": "ยังไม่มีข้อมูลหอพัก",
+  "dormRecommended": "หอพักที่แนะนำ",
+  "dormOwnedCount": "จำนวนหอพักที่คุณเป็นเจ้าของ: {count}",
+  "@dormOwnedCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "dormAddButton": "เพิ่มหอพัก +",
+  "dormListTitle": "รายการหอพัก",
+  "userNotFound": "ไม่พบข้อมูลผู้ใช้",
+  "userLoadFailed": "ไม่สามารถดึงข้อมูลผู้ใช้ได้",
+  "bookingRoomsFullTitle": "ห้องพักเต็ม",
+  "bookingRoomsFullMessage": "หอพักนี้ไม่มีห้องว่างแล้ว",
+  "bookingAlreadyBooked": "คุณมีการจองหอพักแล้วไม่สามารถจองเพิ่มได้",
+  "bookingAlreadyStaying": "คุณมีหอพักอยู่แล้ว ไม่สามารถทำการจองใหม่ได้",
+  "bookingConfirmTitle": "จองหอพัก",
+  "bookingConfirmMessage": "คุณต้องการจองหอพักนี้หรือไม่?",
+  "bookingRoomJustFilled": "ขออภัย ห้องเพิ่งเต็มไปเมื่อสักครู่",
+  "bookingError": "เกิดข้อผิดพลาดในการจองหอพัก",
+  "bookingSuccessTitle": "การจองสำเร็จ",
+  "bookingSuccessMessage": "คุณได้จองหอพักเรียบร้อยแล้ว\nรอการยืนยันจากเจ้าของหอพัก\nหรือทำการติดต่อกับเจ้าของหอพัก",
+  "fieldPricePerTerm": "ราคาหอพัก (บาท/เทอม)",
+  "fieldOccupantsPerRoom": "จำนวนคนพัก/ห้อง",
+  "fieldElectricityRate": "ค่าไฟ (หน่วยละ)",
+  "fieldWaterRate": "ค่าน้ำ (หน่วยละ)",
+  "fieldEquipment": "อุปกรณ์ที่มีในห้องพัก",
+  "fieldFurnitureFee": "ค่าเฟอร์นิเจอร์เพิ่มเติม",
+  "fieldContact": "ช่องทางติดต่อ",
+  "validateRequired": "กรุณากรอก{field}",
+  "@validateRequired": {
+    "placeholders": {
+      "field": {
+        "type": "Object"
+      }
+    }
+  },
+  "validateNumber": "กรุณากรอกตัวเลขที่ถูกต้อง",
+  "validateSelectRoomType": "กรุณาเลือกประเภทห้องพัก",
+  "validateSelectDormType": "กรุณาเลือกประเภทหอพัก",
+  "dormAddPickImages": "กรุณาเลือกรูปภาพ",
+  "dormAddSuccess": "เพิ่มข้อมูลหอพักและสร้างห้องแชทเรียบร้อยแล้ว",
+  "dormAddLoginRequired": "กรุณาล็อกอินก่อนเพิ่มหอพัก",
+  "dormEditTitle": "แก้ไขข้อมูลหอพัก",
+  "dormEditNoChanges": "ไม่มีการเปลี่ยนแปลงข้อมูล",
+  "dormEditConfirmTitle": "ยืนยันการบันทึก",
+  "dormEditConfirmMessage": "คุณแน่ใจหรือไม่ว่าต้องการบันทึกข้อมูลนี้?",
+  "dormEditSaved": "ข้อมูลหอพักได้รับการอัปเดต",
+  "dormEditSaveError": "เกิดข้อผิดพลาดในการบันทึกข้อมูล",
+  "dormImagesTitle": "รูปภาพของหอพัก",
+  "dormAddImage": "เพิ่มรูปภาพ",
+  "editPin": "แก้ไขตำแหน่งหมุด",
+  "locationServiceDisabledTitle": "ไม่สามารถเปิดบริการตำแหน่ง",
+  "locationServiceDisabledMessage": "โปรดเปิดบริการตำแหน่งในการตั้งค่าอุปกรณ์ของคุณ",
+  "locationPermissionTitle": "ขอสิทธิ์เข้าถึงตำแหน่ง",
+  "locationPermissionMessage": "แอปนี้ต้องการเข้าถึงตำแหน่งของคุณเพื่อระบุตำแหน่งของหมุดในแผนที่ คุณต้องการอนุญาตหรือไม่?",
+  "locationDeny": "ปฏิเสธ",
+  "locationAllow": "อนุญาต",
+  "locationDeniedForeverTitle": "ไม่สามารถเข้าถึงตำแหน่งได้",
+  "locationDeniedForeverMessage": "คุณได้บล็อกการเข้าถึงตำแหน่ง หากต้องการเปิดใช้งาน โปรดไปที่การตั้งค่าและอนุญาตสิทธิ์ให้แอปนี้",
+  "locationOpenSettings": "ไปที่การตั้งค่า",
+  "locationPermissionRequired": "โปรดให้สิทธิ์เข้าถึงตำแหน่ง",
+  "searchHint": "ค้นหาหอพัก",
+  "searchChooseFilter": "เลือกการกรอง",
+  "searchFilterByPrice": "กรองตามราคา",
+  "searchFilterByRating": "กรองตามคะแนน",
+  "searchSortPriceDesc": "เรียงตามราคา: สูงไปต่ำ",
+  "searchSortPriceAsc": "เรียงตามราคา: ต่ำไปสูง",
+  "searchSortRatingDesc": "เรียงตามคะแนน: สูงไปต่ำ",
+  "searchSortRatingAsc": "เรียงตามคะแนน: ต่ำไปสูง",
+  "searchLoadError": "เกิดข้อผิดพลาดในการโหลดหอพัก",
+  "searchEnterQuery": "กรุณากรอกข้อมูลค้นหา",
+  "searchNoResults": "ไม่พบหอพักที่ตรงตามเงื่อนไข",
+  "favoritesTitle": "หอพักที่ถูกใจ",
+  "favoritesEmpty": "ไม่มีหอพักที่ถูกใจ",
+  "tenantsLoadError": "เกิดข้อผิดพลาดในการดึงข้อมูลผู้เช่า",
+  "tenantsNone": "ไม่มีผู้เช่า",
+  "tenantsCount": "ผู้เช่า ({count} คน):",
+  "@tenantsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "tooltipTenants": "ผู้เช่า",
+  "tooltipBookings": "ผู้จอง",
+  "tooltipAllChats": "แชททั้งหมด",
+  "reviewDormRating": "รีวิวหอพัก: คะแนน {rating}",
+  "@reviewDormRating": {
+    "placeholders": {
+      "rating": {
+        "type": "Object"
+      }
+    }
+  },
+  "usersLoadError": "เกิดข้อผิดพลาดในการดึงข้อมูลผู้ใช้: {error}",
+  "@usersLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "pickImages": "เลือกรูปภาพ",
+  "dormAddTitle": "เพิ่มหอพัก",
+  "dormImageUploadFailed": "อัปโหลดรูปภาพไม่สำเร็จ",
+  "dormAddConfirmTitle": "ยืนยันการเพิ่มข้อมูล",
+  "dormAddConfirmMessage": "คุณแน่ใจหรือไม่ว่าจะเพิ่มข้อมูลนี้?",
+  "navHome": "หน้าแรก",
+  "navDormitories": "หอพัก",
+  "navDormList": "รายการหอพัก",
+  "navProfile": "ข้อมูลส่วนตัว",
+  "imageLoadFailed": "ไม่สามารถโหลดภาพได้",
+  "exitAppTitle": "ยืนยันการออกจากแอป",
+  "exitAppMessage": "คุณต้องการออกจากแอปหรือไม่?",
+  "exitAppConfirm": "ออกจากแอป",
+  "logout": "ออกจากระบบ",
+  "logoutConfirmTitle": "ยืนยันการออกจากระบบ",
+  "logoutConfirmMessage": "คุณแน่ใจว่าต้องการออกจากระบบหรือไม่?",
+  "commonYes": "ใช่",
+  "commonNo": "ไม่",
+  "passwordRequired": "กรุณากรอกรหัสผ่าน",
+  "passwordTooShort": "รหัสผ่านต้องมีความยาวอย่างน้อย {min} ตัวอักษร",
+  "@passwordTooShort": {
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      }
+    }
+  },
+  "profileNoFullname": "ไม่ได้ระบุชื่อ",
+  "profileNoUsername": "ไม่มีชื่อผู้ใช้",
+  "profileNoPhone": "ไม่มีเบอร์โทร",
+  "profilePhotoConfirmTitle": "ยืนยันการเปลี่ยนรูปโปรไฟล์",
+  "profilePhotoConfirmMessage": "คุณแน่ใจว่าจะเปลี่ยนรูปโปรไฟล์?",
+  "profilePhotoUploadFailed": "อัปโหลดรูปโปรไฟล์ไม่สำเร็จ",
+  "profileEdit": "แก้ไขข้อมูล",
+  "profileEditTitle": "แก้ไขข้อมูลส่วนตัว",
+  "profileUsername": "ชื่อโปรไฟล์",
+  "profileFullname": "ชื่อ-นามสกุล",
+  "profileFullnameHint": "กรอกชื่อ-นามสกุล",
+  "profilePhoneHint": "กรอกเบอร์โทรใหม่",
+  "profileIncomplete": "กรุณากรอกข้อมูลให้ครบถ้วน",
+  "profileInvalidPhone": "กรุณากรอกเบอร์โทร 10 หลัก",
+  "profileSaveConfirmTitle": "ยืนยันการเปลี่ยนแปลงข้อมูล",
+  "profileSaveConfirmMessage": "คุณแน่ใจว่าต้องการบันทึกการเปลี่ยนแปลงข้อมูลนี้?",
+  "profileSaved": "ข้อมูลได้รับการอัปเดตแล้ว",
+  "menuMyDormDetails": "รายละเอียดหอพักของคุณ",
+  "menuMyDorm": "หอพักของคุณ",
+  "menuReportIssue": "แจ้งระบบต่างๆ",
+  "accountInfoTitle": "ข้อมูลบัญชี",
+  "changePassword": "เปลี่ยนรหัสผ่าน",
+  "passwordCurrent": "รหัสผ่านเดิม",
+  "passwordNew": "รหัสผ่านใหม่",
+  "passwordConfirmNew": "ยืนยันรหัสผ่านใหม่",
+  "passwordSameAsOld": "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม",
+  "passwordMismatch": "รหัสผ่านไม่ตรงกัน",
+  "passwordChanged": "เปลี่ยนรหัสผ่านสำเร็จ",
+  "passwordWrongCurrent": "รหัสผ่านเดิมไม่ถูกต้อง",
+  "passwordWeak": "รหัสผ่านใหม่คาดเดาง่ายเกินไป",
+  "authTooManyRequests": "ลองผิดหลายครั้งเกินไป กรุณารอสักครู่",
+  "settingsTheme": "ธีม",
+  "themeDarkMode": "โหมดมืด",
+  "aboutTitle": "เกี่ยวกับเรา",
+  "aboutAppTitle": "เกี่ยวกับแอปของเรา",
+  "aboutAppBody": "แอปของเราถูกสร้างขึ้นเพื่อช่วยนักศึกษาในการจองหอพักในมหาวิทยาลัยโดยง่ายและสะดวก เรามีความมุ่งมั่นในการให้บริการที่ดีที่สุดแก่ผู้ใช้",
+  "aboutVisionTitle": "วิสัยทัศน์และพันธกิจ",
+  "aboutVisionBody": "วิสัยทัศน์ของเราคือการทำให้การจองหอพักเป็นเรื่องง่ายและสะดวกสำหรับนักศึกษา โดยการให้บริการที่มีคุณภาพและตอบสนองความต้องการของผู้ใช้",
+  "aboutFeaturesTitle": "ฟีเจอร์หลักของแอป",
+  "aboutFeaturesBody": "• ค้นหาหอพักที่ตรงกับความต้องการ\n• การจองหอพักออนไลน์\n• การจัดการข้อมูลหอพัก\n• การติดต่อผู้ดูแลหอพักได้โดยตรง",
+  "aboutTeamTitle": "ทีมงานของเรา",
+  "aboutTeamBody": "ทีมพัฒนาแอปของเราประกอบด้วยนักพัฒนาที่มีประสบการณ์และทีมออกแบบที่ทุ่มเทในการสร้างประสบการณ์ที่ดีที่สุดสำหรับผู้ใช้",
+  "aboutContactTitle": "ติดต่อเรา",
+  "aboutContactBody": "• อีเมล: support@dormapp.com\n• เบอร์โทร: 123-456-7890\n• ติดตามเราบนโซเชียลมีเดีย: Facebook, Twitter, Instagram",
+  "issueType": "ประเภทปัญหา",
+  "issueDescription": "รายละเอียด",
+  "issueAttachImages": "แนบรูปภาพ",
+  "issueSubmit": "ส่งปัญหา",
+  "issueSubmitted": "ส่งปัญหาเรียบร้อยแล้ว",
+  "notificationsTitle": "การแจ้งเตือน",
+  "notificationsEmpty": "ไม่มีการแจ้งเตือน",
+  "notificationNewBooking": "มีการจองใหม่",
+  "notificationCancellation": "มีการยกเลิกการจอง",
+  "notificationConfirmed": "การจองสำเร็จ",
+  "notificationRejected": "การจองถูกปฏิเสธ",
+  "labelTime": "เวลา",
+  "timeJustNow": "เพิ่งเกิดขึ้น",
+  "timeDaysAgo": "{count} วันก่อน",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count} ชั่วโมงก่อน",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeMinutesAgo": "{count} นาทีที่แล้ว",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingErrorDormNotFound": "หอพักไม่พบหรือไม่มีอยู่",
+  "bookingErrorUserNotInBookings": "ไม่พบผู้ใช้ในรายการจอง",
+  "bookingAcceptTitle": "ยืนยันการจอง",
+  "bookingAcceptMessage": "คุณแน่ใจว่าต้องการรับผู้เช่ารายนี้หรือไม่?",
+  "bookingAccepted": "การจองสำเร็จและคุณได้ย้ายเข้าหอพักแล้ว",
+  "bookingRejectTitle": "ยืนยันการปฏิเสธการจอง",
+  "bookingRejectMessage": "คุณแน่ใจว่าต้องการปฏิเสธผู้เช่ารายนี้หรือไม่?",
+  "bookingReject": "ปฏิเสธ",
+  "bookingRejected": "ปฏิเสธการจองเรียบร้อยแล้ว",
+  "bookingRejectError": "เกิดข้อผิดพลาดในการปฏิเสธการจอง",
+  "bookingListTitle": "รายชื่อผู้จอง",
+  "bookingListEmpty": "ไม่มีการจอง",
+  "bookingNoEmail": "ไม่มีอีเมล",
+  "bookingNoPhone": "ไม่มีเบอร์",
+  "bookingAcceptButton": "ยืนยันการเข้าหอพัก",
+  "bookingRejectButton": "ปฏิเสธการจอง",
+  "chatOpen": "เปิดการสนทนา",
+  "myBookingTitle": "หอพักที่คุณจองไว้",
+  "myBookingNone": "คุณยังไม่ได้จองหอพักใด ๆ",
+  "myBookingCancel": "ยกเลิกการจอง",
+  "chatWithOwner": "คุยกับเจ้าของหอพัก",
+  "myBookingCancelTitle": "ยืนยันการยกเลิก",
+  "myBookingCancelMessage": "แน่ใจหรือไม่ว่าต้องการยกเลิกการจอง",
+  "myBookingCancelled": "ยกเลิกการจองหอพักเรียบร้อยแล้ว",
+  "tenantRemoveTitle": "ยืนยันการลบ",
+  "tenantRemoveMessage": "กรุณาใส่รหัสผ่านเพื่อยืนยันการลบผู้เช่า",
+  "labelPassword": "รหัสผ่าน",
+  "tenantRemoved": "ลบผู้เช่าสำเร็จ",
+  "passwordIncorrect": "รหัสผ่านไม่ถูกต้อง",
+  "tenantListTitle": "รายชื่อผู้เช่า",
+  "tenantsNoneInDorm": "ไม่มีผู้เช่าในหอพักนี้",
+  "chatMessageButton": "ข้อความ",
+  "myDormTitle": "รายละเอียดหอพักของคุณ",
+  "myDormCurrent": "หอพักปัจจุบัน",
+  "myDormNone": "ตอนนี้คุณไม่มีหอพัก",
+  "myDormInfo": "ข้อมูลหอพักปัจจุบัน",
+  "chatOwnerButton": "เข้าสู่การสนทนาเจ้าของหอพัก",
+  "chatGroupButton": "เข้าสู่แชทกลุ่ม",
+  "reviewDorm": "รีวิวหอพัก",
+  "reviewWrite": "เขียนรีวิว",
+  "reviewHint": "ป้อนรีวิวของคุณที่นี่",
+  "reviewSubmit": "ส่งรีวิว",
+  "reviewSaveError": "เกิดข้อผิดพลาดในการบันทึกรีวิว",
+  "reviewIncomplete": "กรุณากรอกข้อความรีวิวและเลือกคะแนน",
+  "chatNoConversation": "ยังไม่มีการสนทนาในห้องนี้",
+  "chatMessageMissing": "ไม่พบข้อความนี้",
+  "chatNotOwnMessage": "คุณลบได้เฉพาะข้อความของตัวเอง",
+  "chatLockedOtherDevice": "ข้อความนี้เข้ารหัสไว้กับอุปกรณ์เครื่องอื่น",
+  "chatLockedDecrypting": "กำลังถอดรหัส...",
+  "chatLockedFailed": "ถอดรหัสไม่สำเร็จ",
+  "chatLockedEncrypted": "ข้อความที่เข้ารหัส",
+  "chatSendFailed": "ส่งข้อความล้มเหลว: {error}",
+  "@chatSendFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatDeleteMessage": "ลบข้อความ",
+  "chatMessageDeleted": "ลบข้อความแล้ว",
+  "chatDeleteFailed": "ลบข้อความไม่สำเร็จ: {error}",
+  "@chatDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatGroupTitle": "กลุ่มหอพัก",
+  "chatTenantTitle": "ผู้เช่า",
+  "chatInputHint": "พิมพ์ข้อความ...",
+  "chatEncryptedTooltip": "ข้อความถูกเข้ารหัสแบบ end-to-end",
+  "chatNotEncryptedTooltip": "ยังไม่เข้ารหัส (อีกฝั่งต้องอัปเดตแอปก่อน)",
+  "loginTitle": "เข้าสู่ระบบ",
+  "register": "สมัครสมาชิก",
+  "resetPassword": "รีเซ็ตรหัสผ่าน",
+  "emailRequired": "กรุณากรอกอีเมล",
+  "emailInvalid": "กรอกรูปแบบอีเมลที่ถูกต้อง",
+  "emailHint": "กรอกอีเมลของคุณ",
+  "passwordHint": "กรอกรหัสผ่านของคุณ",
+  "resetPasswordSent": "อีเมลรีเซ็ตรหัสผ่านถูกส่งไปแล้ว",
+  "loginInvalidCredentials": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+  "loginNoRole": "ไม่พบข้อมูลประเภทผู้ใช้",
+  "loginNoRoute": "ไม่พบหน้าสำหรับบัญชีนี้",
+  "loginFailed": "เข้าสู่ระบบไม่สำเร็จ: {error}",
+  "@loginFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "chooseRoleTitle": "เลือกประเภทการใช้งาน",
+  "roleUser": "ผู้ใช้งานทั่วไป",
+  "roleOwner": "ผู้ให้บริการหอพัก",
+  "emailInUse": "อีเมลนี้มีการใช้งานแล้ว กรุณาใช้อีเมลอื่น",
+  "termsPageTitle": "เงื่อนไขและข้อตกลง",
+  "termsHeading": "เงื่อนไขและข้อตกลงการใช้บริการ",
+  "terms1Title": "1. ข้อมูลหอพักที่ถูกต้อง",
+  "terms1Body": "  1.1 ผู้ใช้จะต้องให้ข้อมูลเกี่ยวกับหอพักที่ถูกต้องและเป็นปัจจุบัน เช่น ชื่อหอพัก ที่อยู่หอพัก หมายเลขติดต่อ และเอกสารหลักฐานที่ยืนยันว่าผู้ใช้เป็นผู้ดูแลหอพักหรือได้รับอนุญาตในการจัดการหอพักนั้นๆ \n  1.2 ผู้ใช้ต้องรับรองว่าข้อมูลทั้งหมดที่ให้เป็นความจริงและไม่ได้มีเจตนาหลอกลวงหรือปกปิดข้อมูลที่สำคัญ",
+  "terms2Title": "2. การตรวจสอบข้อมูล",
+  "terms2Body": "   2.1 บริษัทมีสิทธิ์ในการตรวจสอบความถูกต้องของข้อมูลที่ผู้ใช้ให้มา โดยอาจมีการตรวจสอบเอกสารหรือการติดต่อสอบถามเพิ่มเติมกับหน่วยงานที่เกี่ยวข้อง\n   2.2 หากพบว่ามีการให้ข้อมูลที่ไม่ถูกต้องหรือเป็นเท็จ บริษัทมีสิทธิ์ในการระงับบัญชีหอพักของผู้ใช้และดำเนินการตามกฏหมายที่เกี่ยวข้อง",
+  "terms3Title": "3. ข้อกำหนดทางกฎหมาย",
+  "terms3Body": "   3.1 ผู้ใช้จะต้องปฏิบัติตามกฎหมายและข้อบังคับที่เกี่ยวข้องกับการจัดการหอพัก รวมถึงกฎหมายท้องถิ่นที่เกี่ยวกับการประกอบกิจการหอพัก \n   3.2 หากพบว่าผู้ใช้ให้ข้อมูลเท็จหรือหลอกลวง บริษัทมีสิทธิ์ที่จะดำเนินการทางกฎหมายเพื่อฟ้องร้องผู้ใช้ในฐานความผิดการให้ข้อมูลอันเป็นเท็จต่อเจ้าพนักงานตามมาตรา 137 ประมวลกฎหมายอาญา ซึ่งมีโทษจำคุกไม่เกินหกเดือน หรือปรับไม่เกินหนึ่งหมื่นบาท หรือทั้งจำทั้งปรับ \n   3.3 นอกจากนี้ บริษัทอาจดำเนินคดีเพื่อเรียกร้องค่าเสียหายที่เกิดขึ้นจากการกระทำดังกล่าว",
+  "terms4Title": "4. การยกเลิกหรือระงับบัญชี",
+  "terms4Body": "   4.1 บริษัทสงวนสิทธิ์ในการยกเลิกหรือระงับบัญชีหอพักของผู้ใช้ทันทีหากพบว่าผู้ใช้ละเมิดเงื่อนไขและข้อกำหนดเหล่านี้\n   4.2 การยกเลิกหรือระงับบัญชีจะส่งผลให้ผู้ใช้ไม่สามารถเข้าถึงบริการที่เกี่ยวข้องทั้งหมด และข้อมูลที่เกี่ยวข้องกับบัญชีจะถูกระงับหรือถูกลบตามนโยบายของบริษัท",
+  "terms5Title": "5. การยอมรับเงื่อนไข",
+  "terms5Body": "   5.1 การสมัครเปิดบัญชีหอพักถือว่าผู้ใช้ได้อ่านและยอมรับเงื่อนไขและข้อกำหนดทั้งหมดที่ระบุไว้ในเอกสารนี้",
+  "termsAccept": "ยอมรับ",
+  "registerCheckForm": "กรุณาตรวจสอบข้อมูลอีกครั้ง",
+  "registerAcceptTerms": "คุณต้องยอมรับเงื่อนไขก่อนทำการลงทะเบียน",
+  "registerTitle": "สร้างบัญชีใหม่",
+  "usernameRequired": "กรุณากรอกชื่อผู้ใช้",
+  "labelUsername": "ชื่อผู้ใช้",
+  "fullnameRequired": "กรุณากรอกชื่อ-นามสกุล",
+  "phoneRequired": "กรุณากรอกเบอร์โทร",
+  "phoneInvalid": "รูปแบบเบอร์โทรไม่ถูกต้อง",
+  "emailFormatInvalid": "รูปแบบอีเมลไม่ถูกต้อง",
+  "labelConfirmPassword": "ยืนยันรหัสผ่าน",
+  "registerButton": "ลงทะเบียน",
+  "registerHaveAccount": "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ",
+  "adminSelectRole": "เลือกประเภทผู้ใช้",
+  "adminUserList": "รายชื่อผู้ใช้",
+  "adminOwnerList": "รายชื่อเจ้าของหอพัก",
+  "adminUserDetails": "รายละเอียดผู้ใช้",
+  "adminEditUser": "แก้ไขข้อมูลผู้ใช้",
+  "adminUserUpdated": "แก้ไขข้อมูลสำเร็จ",
+  "adminDeleteUserTitle": "ยืนยันการลบ",
+  "adminDeleteUserMessage": "คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้นี้?",
+  "adminUserDeleted": "ลบผู้ใช้เรียบร้อยแล้ว",
+  "adminUserDeleteError": "ลบผู้ใช้ไม่สำเร็จ: {error}",
+  "@adminUserDeleteError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "adminNoUsers": "ไม่พบผู้ใช้",
+  "adminNoOwners": "ไม่พบเจ้าของหอพัก",
+  "labelRole": "ประเภทผู้ใช้",
+  "labelName": "ชื่อ",
+  "issuesTitle": "ปัญหาที่ได้รับแจ้ง",
+  "issueDetailsTitle": "รายละเอียดปัญหา",
+  "issueNone": "ยังไม่มีการแจ้งปัญหา",
+  "issueLabel": "ปัญหา",
+  "issueSubmittedBy": "แจ้งโดย",
+  "issueSubmittedOn": "แจ้งเมื่อ",
+  "labelUserId": "รหัสผู้ใช้",
+  "issueAttachedImages": "รูปภาพที่แนบ",
+  "issueNoImages": "ไม่มีรูปภาพแนบ",
+  "selectItemHint": "เลือกรายการทางซ้ายเพื่อดูรายละเอียด"
+}

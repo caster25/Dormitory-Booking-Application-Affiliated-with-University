@@ -1,189 +1,115 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/dorm_labels.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
-import 'package:dorm_app/features/profile/data/models/user_profile_model.dart';
-import 'package:flutter/material.dart';
 import 'package:dorm_app/features/dormitory/data/models/dormitory_model.dart';
-import 'package:intl/intl.dart';
+import 'package:dorm_app/features/dormitory/presentation/viewmodels/dorm_info_vm.dart';
+import 'package:flutter/material.dart';
 
-class Details extends StatelessWidget {
-  final Dormitory dormitory;
-    final String dormitoryId;
-
+class Details extends BasePage<DormInfoViewModel> {
   const Details({super.key, required this.dormitory, required this.dormitoryId});
 
-  // ดึงข้อมูลผู้เช่าจาก Firestore โดยใช้ tenantIds
-  Future<List<UserProfile>> fetchTenants() async {
-    if (dormitory.tenants.isNotEmpty) {
-      final snapshot = await FirebaseFirestore.instance
-          .collection('users')
-          .where('iduser', whereIn: dormitory.tenants)
-          .get();
+  final Dormitory dormitory;
+  final String dormitoryId;
 
-      return snapshot.docs
-          .map((doc) => UserProfile.fromMap(doc.data()))
-          .toList();
-    }
-    return [];
-  }
+  static const _primary = Color.fromARGB(255, 153, 85, 240);
+  static const _style = TextStyle(fontSize: 18);
 
   @override
-  Widget build(BuildContext context) {
-    final formatNumber = NumberFormat('#,##0');
-    const primaryColor = Color.fromARGB(255, 153, 85, 240);
+  DormInfoViewModel createViewModel(BuildContext context) =>
+      DormInfoViewModel(dormitory.tenants);
+
+  @override
+  Widget buildContent(BuildContext context, DormInfoViewModel vm) {
+    final l10n = context.l10n;
+    String money(num value) => l10n.unitBaht(context.formatNumber(value));
+    Widget line(String label, Object value) =>
+        Text(l10n.labelValue(label, value), style: _style);
+    const gap = SizedBox(height: 8);
 
     return Scaffold(
-      appBar: buildAppBar(title: 'รายละเอียดหอพัก ${dormitory.name}', context: context),
+      appBar: buildAppBar(
+          title: l10n.dormDetailTitleWithName(dormitory.name),
+          context: context),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Card แสดงข้อมูลหอพัก
-              Card(
-                elevation: 5,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          elevation: 5,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.labelValue(l10n.labelDormName, dormitory.name),
+                  style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: _primary),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ชื่อหอพัก: ${dormitory.name}',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: primaryColor, // เปลี่ยนสีตัวอักษร
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'ประเภทห้อง: ${dormitory.roomType}',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'ผู้พักอาศัย: ${dormitory.occupants} คน',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'ราคา: ${formatNumber.format(dormitory.price)} บาท/เทอม',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const Divider(
-                          height: 20,
-                          thickness: 1,
-                          color: primaryColor), // เปลี่ยนสี Divider
-                      Text(
-                        'ค่ามัดจำ: ${formatNumber.format(dormitory.securityDeposit)} บาท',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'ค่าบำรุงรักษา: ${formatNumber.format(dormitory.maintenanceFee)} บาท',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'ค่ารายเดือน: ${formatNumber.format(dormitory.monthlyRent)} บาท',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const Divider(
-                          height: 20,
-                          thickness: 1,
-                          color: primaryColor), // เปลี่ยนสี Divider
-                      Text(
-                        'ค่าบริการเฟอร์นิเจอร์: ${formatNumber.format(dormitory.furnitureFee)} บาท',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'อัตราค่าไฟฟ้า: ${dormitory.electricityRate} บาทต่อหน่วย',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'อัตราค่าน้ำ: ${dormitory.waterRate} บาทต่อหน่วย',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const Divider(
-                          height: 20,
-                          thickness: 1,
-                          color: Color.fromARGB(
-                              255, 143, 192, 233)), // เปลี่ยนสี Divider
-                      Text(
-                        'ห้องว่าง: ${dormitory.availableRooms} ห้อง',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'ที่อยู่: ${dormitory.address.isNotEmpty ? dormitory.address : 'ไม่มีที่อยู่'}',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'อุปกรณ์ในห้อง: ${dormitory.equipment.isNotEmpty ? dormitory.equipment : 'ไม่มีข้อมูล'}',
-                        style: const TextStyle(
-                            fontSize: 18),
-                      ),
-                      const Divider(
-                          height: 20,
-                          thickness: 1,
-                          color: Color.fromARGB(
-                              255, 60, 137, 199)), // เปลี่ยนสี Divider
-
-                      // FutureBuilder สำหรับดึงข้อมูลผู้เช่า
-                      FutureBuilder<List<UserProfile>>(
-                        future: fetchTenants(),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const CircularProgressIndicator();
-                          } else if (snapshot.hasError) {
-                            return const Text(
-                                'เกิดข้อผิดพลาดในการดึงข้อมูลผู้เช่า');
-                          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                            return const Text('ไม่มีผู้เช่า');
-                          } else {
-                            final tenantCount = snapshot.data!.length;
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'ผู้เช่า ($tenantCount คน):',
-                                  style: const TextStyle(
-                                      fontSize: 18),
-                                ),
-                                for (var tenant in snapshot.data!)
-                                  Text(
-                                    '${tenant.fullname} ',
-                                    style: const TextStyle(
-                                        fontSize: 18),
-                                  ),
-                              ],
-                            );
-                          }
-                        },
-                      ),
-                    ],
-                  ),
+                gap,
+                line(l10n.labelRoomType, l10n.roomTypeName(dormitory.roomType)),
+                gap,
+                line(l10n.labelResidents, l10n.unitPeople(dormitory.occupants)),
+                gap,
+                line(l10n.labelPrice,
+                    l10n.unitBahtPerTerm(context.formatNumber(dormitory.price))),
+                const Divider(height: 20, thickness: 1, color: _primary),
+                line(l10n.labelDeposit, money(dormitory.securityDeposit)),
+                gap,
+                line(l10n.labelMaintenanceFee, money(dormitory.maintenanceFee)),
+                gap,
+                line(l10n.labelMonthlyRent, money(dormitory.monthlyRent)),
+                const Divider(height: 20, thickness: 1, color: _primary),
+                line(l10n.labelFurnitureFee, money(dormitory.furnitureFee)),
+                gap,
+                line(l10n.labelElectricity,
+                    l10n.unitBahtPerUnit(dormitory.electricityRate)),
+                gap,
+                line(l10n.labelWater, l10n.unitBahtPerUnit(dormitory.waterRate)),
+                const Divider(
+                    height: 20,
+                    thickness: 1,
+                    color: Color.fromARGB(255, 143, 192, 233)),
+                line(l10n.labelAvailableRooms,
+                    l10n.unitRooms(dormitory.availableRooms)),
+                gap,
+                line(
+                    l10n.labelAddress,
+                    dormitory.address.isNotEmpty
+                        ? dormitory.address
+                        : l10n.commonNoData),
+                gap,
+                line(
+                    l10n.labelEquipment,
+                    dormitory.equipment.isNotEmpty
+                        ? dormitory.equipment
+                        : l10n.commonNoData),
+                const Divider(
+                    height: 20,
+                    thickness: 1,
+                    color: Color.fromARGB(255, 60, 137, 199)),
+                ViewStateBuilder(
+                  viewModel: vm,
+                  loading: const CircularProgressIndicator(),
+                  errorBuilder: (context, _) => Text(l10n.tenantsLoadError),
+                  builder: (context) {
+                    if (vm.tenants.isEmpty) return Text(l10n.tenantsNone);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.tenantsCount(vm.tenants.length),
+                            style: _style),
+                        for (final tenant in vm.tenants)
+                          Text(tenant.fullname ?? '', style: _style),
+                      ],
+                    );
+                  },
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

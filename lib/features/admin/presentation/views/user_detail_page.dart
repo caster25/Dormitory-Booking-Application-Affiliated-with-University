@@ -1,66 +1,53 @@
-// ignore_for_file: use_build_context_synchronously
-
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
+import 'package:dorm_app/features/admin/presentation/viewmodels/user_detail_vm.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:dorm_app/core/security/field_cipher.dart';
 
-class UserDetailsScreen extends StatelessWidget {
+class UserDetailsScreen extends BasePage<UserDetailViewModel> {
   final String userId; // user ที่ admin ต้องการแก้ไข
 
   const UserDetailsScreen({super.key, required this.userId});
 
   @override
-  Widget build(BuildContext context) {
-    // Get the current logged-in admin
-    final currentUser = FirebaseAuth.instance.currentUser;
+  UserDetailViewModel createViewModel(BuildContext context) =>
+      UserDetailViewModel(userId: userId);
 
+  @override
+  Widget buildContent(BuildContext context, UserDetailViewModel vm) {
     return Scaffold(
-      appBar: buildAppBar(title: 'User Details', context: context),
-      body: StreamBuilder<DocumentSnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .doc(userId)
-            .snapshots(), // Stream for real-time updates
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Error loading user details'));
+      appBar: buildAppBar(title: context.l10n.adminUserDetails, context: context),
+      body: ViewStateBuilder(
+        viewModel: vm,
+        errorBuilder: (_, __) =>
+            Center(child: Text(context.l10n.userLoadFailed)),
+        builder: (context) {
+          final user = vm.user;
+          if (!vm.exists || user == null) {
+            return Center(child: Text(context.l10n.userNotFound));
           }
-
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (!snapshot.hasData || !snapshot.data!.exists) {
-            return const Center(child: Text('User not found'));
-          }
-
-          var user = snapshot.data!.data() as Map<String, dynamic>;
 
           return Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildDetailRow('Name', user['fullname'] ?? 'No Name'),
-                _buildDetailRow('Email', user['email'] ?? 'No Email'),
-                _buildDetailRow('Phone Number', FieldCipher.instance.decrypt(user['numphone'], field: EncryptedFields.phone) ?? 'No Phone'),
-                _buildDetailRow('Role', user['role'] ?? 'No Role'),
-                _buildDetailRow('Username', user['username'] ?? 'No Username'),
-
+                _buildDetailRow(context.l10n.labelName,
+                    user['fullname'] ?? context.l10n.commonNoData),
+                _buildDetailRow(context.l10n.labelEmail,
+                    user['email'] ?? context.l10n.commonNoData),
+                _buildDetailRow(context.l10n.labelPhone,
+                    vm.phone ?? context.l10n.commonNoData),
+                _buildDetailRow(context.l10n.labelRole,
+                    user['role'] ?? context.l10n.commonNoData),
+                _buildDetailRow(context.l10n.labelUsername,
+                    user['username'] ?? context.l10n.commonNoData),
                 const SizedBox(height: 20),
-
-                // แสดงปุ่มแก้ไขรหัสผ่านถ้า current user เป็น admin
-                if (currentUser != null && currentUser.uid != userId) ...[
+                if (vm.canEdit)
                   ElevatedButton(
-                    onPressed: () {
-                      _showEditUserDialog(
-                          context, user); // ฟังก์ชันแก้ไขข้อมูล user
-                    },
-                    child: const Text('แก้ไขข้อมูล'),
+                    onPressed: () => _showEditUserDialog(context, vm, user),
+                    child: Text(context.l10n.profileEdit),
                   ),
-                ],
               ],
             ),
           );
@@ -89,68 +76,68 @@ class UserDetailsScreen extends StatelessWidget {
     );
   }
 
-  void _showEditUserDialog(BuildContext context, Map<String, dynamic> user) {
-    TextEditingController nameController =
-        TextEditingController(text: user['fullname']);
-    TextEditingController phoneController =
-        TextEditingController(
-        text: FieldCipher.instance.decrypt(user['numphone'], field: EncryptedFields.phone));
-    TextEditingController usernameController =
-        TextEditingController(text: user['username']);
+  void _showEditUserDialog(
+      BuildContext context, UserDetailViewModel vm, Map<String, dynamic> user) {
+    final nameController = TextEditingController(text: user['fullname']);
+    final phoneController = TextEditingController(text: vm.phone);
+    final usernameController = TextEditingController(text: user['username']);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('แก้ไขข้อมูลผู้ใช้'),
+          title: Text(l10n.adminEditUser),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: usernameController,
-                decoration: const InputDecoration(labelText: 'username'),
+                decoration: InputDecoration(labelText: l10n.labelUsername),
               ),
               TextField(
                 controller: nameController,
-                decoration: const InputDecoration(labelText: 'ชื่อ'),
+                decoration: InputDecoration(labelText: l10n.labelName),
               ),
               TextField(
                 controller: phoneController,
-                decoration: const InputDecoration(labelText: 'เบอร์โทร'),
+                decoration: InputDecoration(labelText: l10n.labelPhone),
               ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                // อัปเดตข้อมูลลง Firestore
-                FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(userId)
-                    .update({
-                  'fullname': nameController.text,
-                  'numphone': FieldCipher.instance.encrypt(phoneController.text, field: EncryptedFields.phone),
-                  'username': usernameController.text, // Update username
-                }).then((_) {
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('แก้ไขข้อมูลสำเร็จ')),
+              onPressed: () async {
+                try {
+                  await vm.updateUser(
+                    fullname: nameController.text,
+                    phone: phoneController.text,
+                    username: usernameController.text,
                   );
-                }).catchError((error) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('เกิดข้อผิดพลาด: $error')),
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l10n.adminUserUpdated)),
                   );
-                });
+                } catch (error) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l10n.commonErrorWithDetail(error))),
+                  );
+                }
               },
-              child: const Text('บันทึก'),
+              child: Text(l10n.commonSave),
             ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('ยกเลิก'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.commonCancel),
             ),
           ],
         );
       },
-    );
+    ).whenComplete(() {
+      nameController.dispose();
+      phoneController.dispose();
+      usernameController.dispose();
+    });
   }
 }

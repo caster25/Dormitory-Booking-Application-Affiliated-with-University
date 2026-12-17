@@ -1,636 +1,333 @@
-// ignore_for_file: use_build_context_synchronously
-
-import 'dart:async';
-
 import 'package:carousel_slider/carousel_slider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/dorm_labels.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
-import 'package:dorm_app/core/widgets/text_widget.dart';
-import 'package:dorm_app/features/profile/data/datasources/user_remote_datasource.dart';
-import 'package:dorm_app/features/dormitory/data/datasources/dormitory_remote_datasource.dart';
 import 'package:dorm_app/core/widgets/full_screen_image.dart';
+import 'package:dorm_app/core/widgets/text_widget.dart';
+import 'package:dorm_app/features/dormitory/presentation/viewmodels/dorm_detail_vm.dart';
+import 'package:dorm_app/features/dormitory/presentation/widgets/rating_stars.dart';
+import 'package:dorm_app/features/profile/data/datasources/user_remote_datasource.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_rating_bar/flutter_rating_bar.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:intl/intl.dart';
-import 'package:dorm_app/core/security/field_cipher.dart';
-import 'package:dorm_app/core/security/hash_service.dart';
 
-class DormallDetailScreen extends StatefulWidget {
-  final String dormId;
-
+class DormallDetailScreen extends BasePage<DormDetailViewModel> {
   const DormallDetailScreen({super.key, required this.dormId});
 
-  @override
-  State<DormallDetailScreen> createState() => _DormallDetailScreenState();
-}
-
-class _DormallDetailScreenState extends State<DormallDetailScreen> {
-  late Future<Map<String, dynamic>> dormitoryData;
-  late Future<List<Map<String, dynamic>>> reviewsData;
-  final TextEditingController reviewController = TextEditingController();
-  final FirestoreServiceUser firestoreServiceUser = FirestoreServiceUser();
-  final FirebaseServiceDorm firestoreServiceDorm = FirebaseServiceDorm();
-  // ignore: unused_field, prefer_final_fields
-  double _rating = 0;
-  User? currentUser;
-  Map<String, dynamic>? userData;
-  double? distanceInKm;
-  final Completer<GoogleMapController> _mapController = Completer();
-  Map<String, dynamic>? selectedDormitory;
-  Map<String, dynamic>? ownerData;
-  final formatNumber = NumberFormat('#,##0');
+  final String dormId;
 
   @override
-  void initState() {
-    super.initState();
-    dormitoryData = _fetchDormitoryData();
-    reviewsData = _fetchReviewsData();
-    _loadUserData();
-    _fetchOwnerData();
-    selectedDormitory = {
-      'id': widget.dormId,
-      'name': currentUser?.displayName,
-    };
+  DormDetailViewModel createViewModel(BuildContext context) =>
+      DormDetailViewModel(dormId);
+
+  @override
+  Widget buildContent(BuildContext context, DormDetailViewModel vm) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: buildAppBar(title: l10n.dormDetailTitle, context: context),
+      body: ViewStateBuilder(
+        viewModel: vm,
+        builder: (context) {
+          final dormitory = vm.dormitory;
+          if (dormitory == null) {
+            return Center(child: Text(l10n.dormNotFound));
+          }
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _DormImages(
+                    urls: List<String>.from(dormitory['imageUrl'] ?? const [])),
+                Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: _DormInfo(vm: vm, dormitory: dormitory),
+                ),
+                _DormMap(dormitory: dormitory),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Text(l10n.reviewsTitle,
+                      style: const TextStyle(fontSize: 24)),
+                ),
+                for (final review in vm.reviews)
+                  ListTile(
+                    title: Text(vm.nameOf(review['userId']) ??
+                        (vm.isNameLoaded(review['userId'])
+                            ? l10n.anonymousUser
+                            : l10n.loadingUsername)),
+                    subtitle: Text(review['reviewText'] ?? ''),
+                    trailing: RatingStars(rating: review['rating']),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: vm.isBusy ? null : () => _book(context, vm),
+        child: const Icon(Icons.book),
+      ),
+    );
   }
 
-  Future<void> _loadUserData() async {
-    currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser != null) {
-      DocumentSnapshot userDoc =
-          await firestoreServiceUser.getUserStream(currentUser!.uid).first;
-      setState(() {
-        userData = userDoc.data() as Map<String, dynamic>?;
-      });
-    }
-  }
+  Future<void> _book(BuildContext context, DormDetailViewModel vm) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    void snack(String text) =>
+        messenger.showSnackBar(SnackBar(content: Text(text)));
 
-  Future<Map<String, dynamic>> _fetchDormitoryData() async {
-    DocumentSnapshot doc =
-        await firestoreServiceDorm.getOwnerDataOnce(widget.dormId);
-    return doc.data() as Map<String, dynamic>;
-  }
-
-  Future<void> _fetchOwnerData() async {
-    DocumentSnapshot dormitoryDoc =
-        await firestoreServiceDorm.getOwnerDataOnce(widget.dormId);
-
-    Map<String, dynamic>? dormitoryData =
-        dormitoryDoc.data() as Map<String, dynamic>?;
-
-    if (dormitoryData != null) {
-      String ownerId = dormitoryData['submittedBy'] ?? '';
-
-      if (ownerId.isNotEmpty) {
-        DocumentSnapshot ownerDoc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(ownerId)
-            .get();
-
-        if (ownerDoc.exists) {
-          setState(() {
-            ownerData = ownerDoc.data() as Map<String, dynamic>;
-          });
-        }
-      }
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> _fetchReviewsData() async {
-    QuerySnapshot querySnapshot = await FirebaseFirestore.instance
-        .collection('reviews')
-        .where('dormitoryId', isEqualTo: widget.dormId)
-        .get();
-    return querySnapshot.docs
-        .map((doc) => {...doc.data() as Map<String, dynamic>, 'id': doc.id})
-        .toList();
-  }
-
-  String _createChatRoomId(String userId, String ownerId) {
-    return HashService.sha256Hex('$userId$ownerId');
-  }
-
-  // ignore: unused_element
-  String _createChatGroupId(String userId, String ownerId) {
-    return HashService.sha256Hex('$userId$ownerId');
-  }
-
-  Future<void> _bookDormitory(
-      BuildContext context, String userId, String dormitoryId) async {
+    final BookingEligibility eligibility;
     try {
-      // Retrieve dormitory data to check available rooms
-      DocumentSnapshot dormitorySnapshot =
-          await firestoreServiceDorm.getOwnerDataOnce(dormitoryId);
-
-      if (!dormitorySnapshot.exists) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: TextWidget.buildText(text: 'หอพักไม่พบในระบบ')),
-        );
-        return;
-      }
-
-      int availableRooms = dormitorySnapshot.get('availableRooms');
-
-      // If rooms are full, show a notification and prevent booking
-      if (availableRooms <= 0) {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: TextWidget.buildText(text: 'ห้องพักเต็ม'),
-            content: TextWidget.buildText(text: 'หอพักนี้ไม่มีห้องว่างแล้ว'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: TextWidget.buildText(text: 'ตกลง'),
-              ),
-            ],
-          ),
-        );
-        return;
-      }
-
-      // Retrieve user data to check for existing bookings
-      DocumentSnapshot userSnapshot =
-          await firestoreServiceUser.getUserStream(userId).first;
-
-      if (!userSnapshot.exists) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: TextWidget.buildText(text: 'ผู้ใช้นี้ไม่พบในระบบ')),
-        );
-        return;
-      }
-
-      // Check if the user already has a booking
-      String? bookedDormitory =
-          (userSnapshot.data() as Map<String, dynamic>)['bookedDormitory'];
-
-      String? currentDormitoryId =
-          (userSnapshot.data() as Map<String, dynamic>)['currentDormitoryId'];
-
-      if ((bookedDormitory != null && bookedDormitory.isNotEmpty)) {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: TextWidget.buildText(text: 'แจ้งเตือน'),
-            content: TextWidget.buildText(text: 
-                'คุณมีการจองหอพักแล้วไม่สามารถจองเพิ่มได้'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: TextWidget.buildText(text: 'ตกลง'),
-              ),
-            ],
-          ),
-        );
-      } else if (currentDormitoryId != null && currentDormitoryId.isNotEmpty) {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: TextWidget.buildText(text: 'แจ้งเตือน'),
-            content: TextWidget.buildText(text: 
-                'คุณมีหอพักอยู่แล้ว ไม่สามารถทำการจองใหม่ได้'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: TextWidget.buildText(text: 'ตกลง'),
-              ),
-            ],
-          ),
-        );
-      } else {
-        // Show the booking confirmation dialog if no booking or current dormitory exists
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: TextWidget.buildText(text: 'จองหอพัก'),
-            content: TextWidget.buildText(text: 'คุณต้องการจองหอพักนี้หรือไม่?'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(); // Close dialog if canceled
-                },
-                child: TextWidget.buildText(text: 'ยกเลิก'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  Navigator.of(context).pop(); // Close dialog if confirmed
-
-                  // Create chatGroupId and chatRoomId
-                  String chatGroupId = dormitorySnapshot.get('chatGroupId');
-                  String chatRoomId = _createChatRoomId(userId, dormitoryId);
-
-                  try {
-                    await firestoreServiceUser.updateDormitoryBooking(
-                        dormitoryId, userId, chatRoomId);
-                  } on NoRoomsAvailableException {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: TextWidget.buildText(
-                            text: 'ขออภัย ห้องเพิ่งเต็มไปเมื่อสักครู่')));
-                    return;
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: TextWidget.buildText(
-                            text: 'เกิดข้อผิดพลาดในการจองหอพัก')));
-                    return;
-                  }
-
-                  // Update user data with booking information
-                  await firestoreServiceUser.updateUserBooking(
-                      userId, dormitoryId, chatRoomId, chatGroupId);
-
-                  // Create chatRoom entry in chatRooms collection
-                  await firestoreServiceUser.createChatRoom(
-                      chatRoomId, userId, dormitoryId);
-
-                  // Add notification data to the notifications collection
-                  await firestoreServiceUser.addBookingNotification(
-                      userId, dormitoryId);
-
-                  // Update user's notification field to track the notification
-                  await firestoreServiceUser.updateUserNotifications(
-                      userId, dormitoryId);
-
-                  if (!context.mounted) return;
-                  showDialog(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: TextWidget.buildText(text: 'การจองสำเร็จ'),
-                      content: TextWidget.buildText(
-                          text:
-                              'คุณได้จองหอพักเรียบร้อยแล้ว\nรอการยืนยันจากเจ้าของหอพัก\nหรือทำการติดต่อกับเจ้าของหอพัก'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: TextWidget.buildText(text: 'ตกลง'),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                child: TextWidget.buildText(text: 'ยืนยัน'),
-              ),
-            ],
-          ),
-        );
-      }
+      eligibility = await vm.checkEligibility();
     } catch (e) {
-      // Handle errors
-      print('Error booking dormitory: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: TextWidget.buildText(text: 'เกิดข้อผิดพลาดในการจองหอพัก')),
-      );
+      debugPrint('checkEligibility: $e');
+      snack(l10n.bookingError);
+      return;
     }
-  }
+    if (!context.mounted) return;
 
-  // ignore: unused_element
-  void _showDialog(BuildContext context, String title, String content) {
-    showDialog(
+    switch (eligibility) {
+      case BookingEligibility.notLoggedIn:
+        snack(l10n.commonLoginRequired);
+        return;
+      case BookingEligibility.dormNotFound:
+        snack(l10n.dormNotFound);
+        return;
+      case BookingEligibility.userNotFound:
+        snack(l10n.userNotFound);
+        return;
+      case BookingEligibility.roomsFull:
+        await _alert(context, l10n.bookingRoomsFullTitle,
+            l10n.bookingRoomsFullMessage);
+        return;
+      case BookingEligibility.alreadyBooked:
+        await _alert(context, l10n.commonNotice, l10n.bookingAlreadyBooked);
+        return;
+      case BookingEligibility.alreadyStaying:
+        await _alert(context, l10n.commonNotice, l10n.bookingAlreadyStaying);
+        return;
+      case BookingEligibility.ok:
+        break;
+    }
+
+    if (!context.mounted) return;
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: TextWidget.buildText(text: title),
-        content: TextWidget.buildText(text: content),
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.bookingConfirmTitle),
+        content: Text(l10n.bookingConfirmMessage),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-            child: TextWidget.buildText(text: 'ตกลง'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.commonConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await vm.book();
+    } on NoRoomsAvailableException {
+      snack(l10n.bookingRoomJustFilled);
+      return;
+    } catch (e) {
+      debugPrint('book: $e');
+      snack(l10n.bookingError);
+      return;
+    }
+    if (!context.mounted) return;
+    await _alert(
+        context, l10n.bookingSuccessTitle, l10n.bookingSuccessMessage);
+  }
+
+  Future<void> _alert(BuildContext context, String title, String message) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(context.l10n.commonOk),
           ),
         ],
       ),
     );
   }
+}
 
-  // ฟังก์ชันแสดงรายละเอียดหอพัก
+class _DormImages extends StatelessWidget {
+  const _DormImages({required this.urls});
+
+  final List<String> urls;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: buildAppBar(title: 'รายอะเอียดหอพัก', context: context),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FutureBuilder<Map<String, dynamic>>(
-              future: dormitoryData,
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                var dormitory = snapshot.data!;
-                double? dormLat = (dormitory['latitude'] as num?)?.toDouble();
-                double? dormLon = (dormitory['longitude'] as num?)?.toDouble();
-
-                List<String> imageUrls =
-                    List<String>.from(dormitory['imageUrl'] ?? []);
-
-                return Column(
-                  children: [
-                    imageUrls.length == 1
-                        ? Image.network(
-                            imageUrls[0],
-                            height: 200.0,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          )
-                        // Section สำหรับเลื่อนรูปภาพ
-                        : CarouselSlider(
-                            options: CarouselOptions(
-                              height: 200.0,
-                              autoPlay: true,
-                            ),
-                            items: imageUrls.map((url) {
-                              return Builder(
-                                builder: (BuildContext context) {
-                                  return GestureDetector(
-                                    onTap: () {
-                                      // เมื่อกดรูปจะนำทางไปยังหน้าจอแสดงรูปขนาดใหญ่
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              FullScreenImage(imageUrl: url),
-                                        ),
-                                      );
-                                    },
-                                    child: Container(
-                                      width: MediaQuery.of(context).size.width,
-                                      margin: const EdgeInsets.symmetric(
-                                          horizontal: 5.0),
-                                      child: ClipRRect(
-                                        borderRadius:
-                                            BorderRadius.circular(8.0),
-                                        child: Image.network(
-                                          url,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              );
-                            }).toList(),
-                          ),
-
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Dormitory Name
-                                TextWidget.buildText( text: 
-                                  dormitory['name'] ?? 'ไม่มีชื่อ',fontSize: 24, isBold: true
-                                ),
-                                const SizedBox(height: 10),
-
-                                // Available rooms
-                                TextWidget.buildText( text: 
-                                  'จำนวนห้องว่าง: ${dormitory['availableRooms'] ?? 'ไม่มีข้อมูล'} ห้อง',
-
-                                ),
-                                TextWidget.buildText( text: 
-                                  'จำนวนห้องทั้งหมด: ${dormitory['totalRooms'] ?? 'ไม่มีข้อมูล'} ห้อง',
-                                ),
-                                const Divider(height: 20, thickness: 2),
-
-                                // Price per term
-                                TextWidget.buildText( text: 
-                                  'ราคา: ${formatNumber.format(dormitory['price'])} บาท/เทอม',fontSize: 24, isBold: true
-                                ),
-                                const SizedBox(height: 10),
-
-                                // Dormitory type
-                                TextWidget.buildText( text: 
-                                  'ประเภทหอพัก: ${dormitory['dormType'] ?? 'ไม่มีข้อมูล'}',
-                                ),
-                                const SizedBox(height: 10),
-
-                                // Room type
-                                TextWidget.buildText( text: 
-                                  'ประเภทห้อง: ${dormitory['roomType'] ?? 'ไม่มีข้อมูล'}',
-                                ),
-                                const SizedBox(height: 10),
-
-                                // Number of occupants
-                                TextWidget.buildText( text: 
-                                  'จำนวนคนพัก: ${dormitory['occupants'] ?? 'ไม่มีข้อมูล'} คน',
-                                ),
-                                const Divider(height: 20, thickness: 2),
-
-                                // Electricity charge
-                                TextWidget.buildText( text: 
-                                  'ค่าไฟ: ${dormitory['electricityRate'] ?? 'ไม่มีข้อมูล'} บาท/หน่วย',
-                                ),
-                                const SizedBox(height: 10),
-
-                                // Water charge
-                                TextWidget.buildText( text: 
-                                  'ค่าน้ำ: ${dormitory['waterRate'] ?? 'ไม่มีข้อมูล'} บาท/หน่วย',
-
-                                ),
-                                const Divider(height: 20, thickness: 2),
-
-                                // Security deposit
-                                TextWidget.buildText( text: 
-                                  'ค่าประกันความเสียหาย: ${formatNumber.format(dormitory['securityDeposit'])} บาท',fontSize: 24, isBold: true
-                                ),
-                                const SizedBox(height: 10),
-
-                                // Dormitory rules
-                                TextWidget.buildText( text: 
-                                  'กฎของหอพัก:',fontSize: 24, isBold: true
-
-                                ),
-                                TextWidget.buildText( text: 
-                                  dormitory['rule'] ?? 'ไม่มีข้อมูล',
-                                ),
-                                const Divider(height: 20, thickness: 2),
-
-                                // Equipment in the room
-                                TextWidget.buildText( text: 
-                                  'อุปกรณ์ในห้องพัก:',fontSize: 24, isBold: true
-
-                                ),
-                                const SizedBox(height: 5),
-                                TextWidget.buildText( text: 
-                                  dormitory['equipment'] != null &&
-                                          dormitory['equipment'].isNotEmpty
-                                      ? dormitory['equipment']
-                                          .split('\n')
-                                          .map((e) => '• $e')
-                                          .join('\n')
-                                      : 'ไม่มีข้อมูล',
-                                ),
-                                const Divider(height: 20, thickness: 2),
-                                TextWidget.buildText( text: 
-                                  'ช่องทางการติดต่อ:',fontSize: 24, isBold: true
-                                ),
-                                const SizedBox(height: 8),
-                                ownerData != null
-                                    ? Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          TextWidget.buildText( text: 
-                                            'อีเมล: ${ownerData?['email'] ?? 'ไม่พบข้อมูล'}',
-
-                                          ),
-                                          TextWidget.buildText( text: 
-                                            'เบอร์โทร: ${FieldCipher.instance.decrypt(ownerData?['numphone'], field: EncryptedFields.phone) ?? 'ไม่พบข้อมูล'}',
-
-                                          ),
-                                        ],
-                                      )
-                                    : const CircularProgressIndicator(), // แสดงวงกลมโหลดข้อมูลในขณะที่กำลังดึงข้อมูล
-
-                                // Rating and Reviews
-                                Row(
-                                  children: [
-                                    RatingBarIndicator(
-                                      rating: dormitory['rating']?.toDouble() ??
-                                          0.0,
-                                      itemBuilder: (context, index) =>
-                                          const Icon(
-                                        Icons.star,
-                                        color: Colors.amber,
-                                      ),
-                                      itemCount: 5,
-                                      itemSize: 20.0,
-                                      direction: Axis.horizontal,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    TextWidget.buildText( text: 
-                                      dormitory['rating'] != null
-                                          ? dormitory['rating']
-                                              .toStringAsFixed(1)
-                                          : '0.0',fontSize: 24, isBold: true
-                                    ),
-                                    TextWidget.buildText( text: 
-                                      ' (${dormitory['reviewCount'] ?? 0} รีวิว)',fontSize: 24, isBold: true
-
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Map Section
-                    if (dormLat != null && dormLon != null) ...[
-                      SizedBox(
-                        height: 300, // Adjust as needed
-                        child: GoogleMap(
-                          mapType: MapType.normal,
-                          initialCameraPosition: CameraPosition(
-                            target: LatLng(dormLat, dormLon),
-                            zoom: 14.0,
-                          ),
-                          markers: {
-                            Marker(
-                              markerId: const MarkerId('dormitory'),
-                              position: LatLng(dormLat, dormLon),
-                              infoWindow: InfoWindow(
-                                title: dormitory['name'] ?? 'ไม่มีชื่อ',
-                              ),
-                            ),
-                          },
-                          onMapCreated: (GoogleMapController controller) {
-                            _mapController.complete(controller);
-                          },
-                        ),
-                      ),
-                    ] else ...[
-                      Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: TextWidget.buildText( text: 
-                          'ข้อมูลหอพักนี้ยังไม่ครบท้วน',
-                        ),
-                      ),
-                    ],
-                  ],
-                );
-              },
+    if (urls.isEmpty) {
+      return SizedBox(
+        height: 200,
+        child: Center(child: Text(context.l10n.noImages)),
+      );
+    }
+    if (urls.length == 1) {
+      return Image.network(urls.first,
+          height: 200, width: double.infinity, fit: BoxFit.cover);
+    }
+    return CarouselSlider(
+      options: CarouselOptions(height: 200, autoPlay: true),
+      items: [
+        for (final url in urls)
+          GestureDetector(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => FullScreenImage(imageUrl: url)),
             ),
-            const SizedBox(height: 10),
-            const Padding(
-              padding: EdgeInsets.all(10),
-              child: Text(
-                'รีวิว',
-                style: TextStyle(fontSize: 24),
+            child: Container(
+              width: MediaQuery.of(context).size.width,
+              margin: const EdgeInsets.symmetric(horizontal: 5),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(url, fit: BoxFit.cover),
               ),
             ),
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: reviewsData,
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+          ),
+      ],
+    );
+  }
+}
 
-                var reviews = snapshot.data!;
-                return Column(
-                  children: reviews.map((review) {
-                    // ดึงชื่อผู้ใช้จาก Firestore โดยใช้ userId
-                    return FutureBuilder<DocumentSnapshot>(
-                      future: FirebaseFirestore.instance
-                          .collection('users') // ชื่อคอลเลกชันผู้ใช้
-                          .doc(review['userId'])
-                          .get(),
-                      builder: (context, userSnapshot) {
-                        if (!userSnapshot.hasData) {
-                          return const ListTile(
-                              title: Text('กำลังโหลดชื่อผู้ใช้...'));
-                        }
+class _DormInfo extends StatelessWidget {
+  const _DormInfo({required this.vm, required this.dormitory});
 
-                        var userData =
-                            userSnapshot.data!.data() as Map<String, dynamic>;
-                        String userName =
-                            userData['username'] ?? 'ผู้ใช้ไม่ระบุชื่อ';
+  final DormDetailViewModel vm;
+  final Map<String, dynamic> dormitory;
 
-                        return ListTile(
-                          title: Text(userName), // แสดงชื่อผู้ใช้
-                          subtitle: Text(review['reviewText'] ?? ''),
-                          trailing: RatingBarIndicator(
-                            rating: review['rating']?.toDouble() ?? 0.0,
-                            itemBuilder: (context, index) => const Icon(
-                              Icons.star,
-                              color: Colors.amber,
-                            ),
-                            itemCount: 5,
-                            itemSize: 20.0,
-                            direction: Axis.horizontal,
-                          ),
-                        );
-                      },
-                    );
-                  }).toList(),
-                );
-              },
-            ),
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final noData = l10n.commonNoData;
+    String line(String label, Object? value) =>
+        l10n.labelValue(label, value ?? noData);
+    Widget text(String value, {bool big = false}) => TextWidget.buildText(
+        text: value, fontSize: big ? 24 : null, isBold: big);
+    const divider = Divider(height: 20, thickness: 2);
+    const gap = SizedBox(height: 10);
+
+    final equipment = dormitory['equipment'] as String? ?? '';
+    final rooms = dormitory['availableRooms'];
+    final total = dormitory['totalRooms'];
+    final occupants = dormitory['occupants'];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        text(dormitory['name'] ?? l10n.commonNoName, big: true),
+        gap,
+        text(line(l10n.labelAvailableRooms,
+            rooms == null ? null : l10n.unitRooms(rooms))),
+        text(line(l10n.labelTotalRooms,
+            total == null ? null : l10n.unitRooms(total))),
+        divider,
+        text(
+            line(l10n.labelPrice,
+                l10n.unitBahtPerTerm(context.formatNumber(dormitory['price']))),
+            big: true),
+        gap,
+        text(line(l10n.labelDormType,
+            l10n.dormTypeName(dormitory['dormType']))),
+        gap,
+        text(line(l10n.labelRoomType,
+            l10n.roomTypeName(dormitory['roomType']))),
+        gap,
+        text(line(l10n.labelOccupants,
+            occupants == null ? null : l10n.unitPeople(occupants))),
+        divider,
+        text(line(
+            l10n.labelElectricity,
+            dormitory['electricityRate'] == null
+                ? null
+                : l10n.unitBahtPerUnit(dormitory['electricityRate']))),
+        gap,
+        text(line(
+            l10n.labelWater,
+            dormitory['waterRate'] == null
+                ? null
+                : l10n.unitBahtPerUnit(dormitory['waterRate']))),
+        divider,
+        text(
+            line(
+                l10n.labelSecurityDeposit,
+                l10n.unitBaht(
+                    context.formatNumber(dormitory['securityDeposit']))),
+            big: true),
+        gap,
+        text('${l10n.labelRules}:', big: true),
+        text(dormitory['rule'] ?? noData),
+        divider,
+        text('${l10n.labelEquipment}:', big: true),
+        const SizedBox(height: 5),
+        text(equipment.isEmpty
+            ? noData
+            : equipment.split('\n').map((e) => '• $e').join('\n')),
+        divider,
+        text('${l10n.labelContact}:', big: true),
+        const SizedBox(height: 8),
+        if (!vm.ownerLoaded)
+          const CircularProgressIndicator()
+        else ...[
+          text(line(l10n.labelEmail, vm.ownerEmail ?? l10n.commonNotFound)),
+          text(line(l10n.labelPhone, vm.ownerPhone ?? l10n.commonNotFound)),
+        ],
+        Row(
+          children: [
+            RatingStars(rating: dormitory['rating']),
+            const SizedBox(width: 8),
+            text(((dormitory['rating'] as num?) ?? 0).toStringAsFixed(1),
+                big: true),
+            text(' ${l10n.reviewCount(dormitory['reviewCount'] ?? 0)}',
+                big: true),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          _bookDormitory(context, currentUser!.uid, selectedDormitory!['id']);
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+class _DormMap extends StatelessWidget {
+  const _DormMap({required this.dormitory});
+
+  final Map<String, dynamic> dormitory;
+
+  @override
+  Widget build(BuildContext context) {
+    final lat = (dormitory['latitude'] as num?)?.toDouble();
+    final lon = (dormitory['longitude'] as num?)?.toDouble();
+    if (lat == null || lon == null) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: TextWidget.buildText(text: context.l10n.dormLocationIncomplete),
+      );
+    }
+    final position = LatLng(lat, lon);
+    return SizedBox(
+      height: 300,
+      child: GoogleMap(
+        initialCameraPosition: CameraPosition(target: position, zoom: 14),
+        markers: {
+          Marker(
+            markerId: const MarkerId('dormitory'),
+            position: position,
+            infoWindow: InfoWindow(
+                title: dormitory['name'] ?? context.l10n.commonNoName),
+          ),
         },
-        child: const Icon(Icons.book),
       ),
     );
   }

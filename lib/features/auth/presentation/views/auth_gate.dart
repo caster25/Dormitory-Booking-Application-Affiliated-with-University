@@ -1,27 +1,36 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
 import 'package:dorm_app/features/admin/presentation/views/admin_home_page.dart';
+import 'package:dorm_app/features/auth/presentation/viewmodels/auth_gate_vm.dart';
 import 'package:dorm_app/features/auth/presentation/views/welcome_page.dart';
 import 'package:dorm_app/features/home/presentation/views/owner_home_page.dart';
 import 'package:dorm_app/features/home/presentation/views/user_home_page.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-class LoginService extends StatelessWidget {
+class LoginService extends BasePage<AuthGateViewModel> {
   const LoginService({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SplashScreen(); 
-        } else if (snapshot.hasData) {
-          User? user = snapshot.data;
-          return UserRoleScreen(user: user!); 
-        } else {
-          return const IndexScreen();
+  AuthGateViewModel createViewModel(BuildContext context) =>
+      AuthGateViewModel();
+
+  @override
+  Widget buildContent(BuildContext context, AuthGateViewModel vm) {
+    return ViewStateBuilder(
+      viewModel: vm,
+      loading: const SplashScreen(),
+      errorBuilder: (_, error) => Center(child: Text(context.l10n.commonErrorWithDetail(error))),
+      builder: (context) {
+        if (vm.user == null) return const IndexScreen();
+        switch (vm.role) {
+          case 'owner':
+            return const Ownerhome();
+          case 'user':
+            return const Homepage();
+          case 'admin':
+            return const AdminScreen();
         }
+        return const IndexScreen();
       },
     );
   }
@@ -42,38 +51,6 @@ class SplashScreen extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class UserRoleScreen extends StatelessWidget {
-  final User? user;
-
-  const UserRoleScreen({super.key, required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<DocumentSnapshot>(
-      future: FirebaseFirestore.instance.collection('users').doc(user!.uid).get(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SplashScreen();
-        } else if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
-        } else if (snapshot.hasData && snapshot.data!.exists) {
-          var userData = snapshot.data!.data() as Map<String, dynamic>;
-          final String role = userData['role'] ?? 'unknown';
-          switch (role) {
-            case 'owner':
-              return const Ownerhome();
-            case 'user':
-              return const Homepage();
-            case 'admin':
-              return const AdminScreen();
-          }
-        }
-        return const IndexScreen();
-      },
     );
   }
 }

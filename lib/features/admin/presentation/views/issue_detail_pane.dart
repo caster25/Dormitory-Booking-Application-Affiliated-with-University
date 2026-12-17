@@ -2,6 +2,7 @@ import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/core/widgets/full_screen_image.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
 import 'package:dorm_app/features/admin/domain/entities/issue.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 class IssueDetailPane extends StatelessWidget {
@@ -11,37 +12,40 @@ class IssueDetailPane extends StatelessWidget {
 
   static Route<void> route(Issue issue) => MaterialPageRoute(
         builder: (context) => Scaffold(
-          appBar: buildAppBar(title: 'Issue Details', context: context),
+          appBar: buildAppBar(title: context.l10n.issueDetailsTitle, context: context),
           body: IssueDetailPane(issue: issue),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final imageUrls = issue.imageUrls;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextWidget.buildText(text: 'Issue: ${issue.title}'),
+          TextWidget.buildText(text: l10n.labelValue(l10n.issueLabel, issue.title)),
           const SizedBox(height: 10),
-          TextWidget.buildText(text: 'Description: ${issue.description}'),
-          const SizedBox(height: 10),
-          TextWidget.buildText(
-              text: 'Submitted by: ${issue.fullname} (${issue.username})'),
-          const SizedBox(height: 10),
-          TextWidget.buildText(text: 'Submitted by: ${issue.role} '),
-          const SizedBox(height: 10),
-          TextWidget.buildText(text: 'User ID: ${issue.userId}'),
+          TextWidget.buildText(text: l10n.labelValue(l10n.issueDescription, issue.description)),
           const SizedBox(height: 10),
           TextWidget.buildText(
-              text: 'Submitted on: ${issue.submittedAt ?? '-'}'),
+              text: l10n.labelValue(
+                  l10n.issueSubmittedBy, '${issue.fullname} (${issue.username})')),
+          const SizedBox(height: 10),
+          TextWidget.buildText(text: l10n.labelValue(l10n.labelRole, issue.role)),
+          const SizedBox(height: 10),
+          TextWidget.buildText(text: l10n.labelValue(l10n.labelUserId, issue.userId)),
+          const SizedBox(height: 10),
+          TextWidget.buildText(
+              text: l10n.labelValue(
+                  l10n.issueSubmittedOn, context.formatDateTime(issue.submittedAt))),
           const SizedBox(height: 20),
-          TextWidget.buildText(text: 'Attached Images:'),
+          TextWidget.buildText(text: '${l10n.issueAttachedImages}:'),
           const SizedBox(height: 10),
           if (imageUrls.isEmpty)
-            const Text('No images attached.', style: TextStyle(fontSize: 16))
+            Text(l10n.issueNoImages, style: TextStyle(fontSize: 16))
           else
             Wrap(
               spacing: 8.0,
@@ -76,7 +80,7 @@ class IssueDetailPane extends StatelessWidget {
                         );
                       },
                       errorBuilder: (context, error, stackTrace) =>
-                          const Center(child: Text('Error loading image')),
+                          Center(child: Text(context.l10n.imageLoadFailed)),
                     ),
                   ),
                 );

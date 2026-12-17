@@ -1,55 +1,33 @@
-// ignore_for_file: unused_catch_clause
-
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/router/app_router.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
 import 'package:dorm_app/core/widgets/button_widget.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:dorm_app/features/auth/presentation/viewmodels/login_vm.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:dorm_app/core/router/app_router.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-// ฟังก์ชันสำหรับดึง role ของผู้ใช้จาก Firestore
-Future<String?> getUserRole(String userId) async {
-  DocumentSnapshot doc =
-      await FirebaseFirestore.instance.collection('users').doc(userId).get();
-
-  if (doc.exists) {
-    return doc['role'];
-  }
-
-  return null;
-}
-
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends BasePage<LoginViewModel> {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
+  LoginViewModel createViewModel(BuildContext context) => LoginViewModel();
 
-class _LoginScreenState extends State<LoginScreen> {
-  final Future<FirebaseApp> firebase = Future.value(Firebase.app());
-  final formKey = GlobalKey<FormState>();
-  final TextEditingController emailController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
-  bool _isObscure = true;
-
-  Future<void> _showErrorDialog(String message,
+  Future<void> _showErrorDialog(BuildContext context, LoginViewModel vm, String message,
       {bool showRegisterButton = false,
       bool showResetPasswordButton = false}) async {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: Text(
-            'ข้อผิดพลาด',
+            context.l10n.commonError,
             style: GoogleFonts.prompt(),
           ),
           content: Text(
@@ -60,32 +38,32 @@ class _LoginScreenState extends State<LoginScreen> {
             if (showResetPasswordButton)
               TextButton(
                 child: Text(
-                  'รีเซ็ตรหัสผ่าน',
+                  context.l10n.resetPassword,
                   style: GoogleFonts.prompt(),
                 ),
                 onPressed: () {
-                  Navigator.of(context).pop();
-                  _resetPassword();
+                  Navigator.of(dialogContext).pop();
+                  _resetPassword(context, vm);
                 },
               ),
             if (showRegisterButton)
               TextButton(
                 child: Text(
-                  'สมัครสมาชิก',
+                  context.l10n.register,
                   style: GoogleFonts.prompt(),
                 ),
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  Navigator.of(dialogContext).pop();
                   context.push(AppRoutes.registerUser);
                 },
               ),
             TextButton(
               child: Text(
-                'ตกลง',
+                context.l10n.commonOk,
                 style: GoogleFonts.prompt(),
               ),
               onPressed: () {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
               },
             ),
           ],
@@ -94,174 +72,148 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Future<void> _loginFunction() async {
-    if (formKey.currentState!.validate()) {
-      try {
-        UserCredential userCredential =
-            await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: emailController.text.trim(),
-          password: passwordController.text.trim(),
+  Future<void> _login(BuildContext context, LoginViewModel vm) async {
+    if (!vm.formKey.currentState!.validate()) return;
+    try {
+      final route = await vm.login();
+      if (context.mounted) context.go(route);
+    } on LoginException catch (e) {
+      if (context.mounted) {
+        final l10n = context.l10n;
+        _showErrorDialog(
+          context,
+          vm,
+          switch (e.reason) {
+            LoginError.invalidCredentials => l10n.loginInvalidCredentials,
+            LoginError.tooManyRequests => l10n.authTooManyRequests,
+            LoginError.noRole => l10n.loginNoRole,
+            LoginError.noRoute => l10n.loginNoRoute,
+            LoginError.other => l10n.loginFailed(e.detail ?? ''),
+          },
+          showResetPasswordButton: e.reason == LoginError.invalidCredentials,
         );
-
-        String? role = await getUserRole(userCredential.user!.uid);
-        if (role != null) {
-          // ดึงข้อมูล dynamic จาก Firestore หรือค่าที่สามารถเปลี่ยนแปลงได้
-          String? redirectRoute = await getDynamicRedirectRoute(role);
-          if (redirectRoute != null) {
-            context.go(redirectRoute);
-          } else {
-            _showErrorDialog('ไม่สามารถหาทางไปได้');
-          }
-        } else {
-          _showErrorDialog('ไม่พบข้อมูล role');
-        }
-      } on FirebaseAuthException catch (e) {
-        // จัดการข้อผิดพลาด
-      } catch (e) {
-        _showErrorDialog('เกิดข้อผิดพลาด: ${e.toString()}');
+      }
+    } catch (e) {
+      if (context.mounted) {
+        _showErrorDialog(context, vm, context.l10n.commonErrorWithDetail(e));
       }
     }
   }
-  Future<String?> getDynamicRedirectRoute(String role) async {
-    // ตัวอย่างการตั้งค่าหน้าจอที่จะแสดงตามข้อมูลจาก Firestore
-    // เช่น ดึงค่าจาก Firestore เพื่อตัดสินใจว่า user ต้องการไปที่หน้าไหน
-    return AppRoutes.homeForRole(role);
-  }
 
-  Future<void> _resetPassword() async {
-    final email = emailController.text.trim();
+  Future<void> _resetPassword(BuildContext context, LoginViewModel vm) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final email = vm.emailController.text.trim();
 
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('กรุณากรอกอีเมล')),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.emailRequired)),
       );
       return;
     }
 
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-      // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('อีเมลรีเซ็ตรหัสผ่านถูกส่งไปแล้ว')),
+      await vm.resetPassword(email);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.resetPasswordSent)),
       );
     } catch (e) {
-      // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('เกิดข้อผิดพลาด: ${e.toString()}')),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.commonErrorWithDetail(e))),
       );
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: firebase,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('Error')),
-            body: Center(child: Text("${snapshot.error}")),
-          );
-        }
-
-        if (snapshot.connectionState == ConnectionState.done) {
-          return Scaffold(
-            appBar: buildAppBar(title: '', context: context),
-            body: Padding(
-              padding: const EdgeInsets.all(20),
-              child: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.all(20),
-                        child: Center(
-                          child: Column(
-                            children: [
-                              TextWidget.buildText(
-                                  text: 'เข้าสู่ระบบ',
-                                  fontSize: 30,
-                                  isBold: true)
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      TextWidget.buildText(text: 'อีเมล' , fontSize: 20, isBold: true),
-                      TextFormField(
-                        controller: emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(
-                          hintText: 'กรอกอีเมลของคุณ',
-                          filled: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'กรุณากรอกอีเมล';
-                          }
-                          if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                            return 'กรอกรูปแบบอีเมลที่ถูกต้อง';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      TextWidget.buildText(text: 'รหัสผ่าน' , fontSize: 20, isBold: true),
-                      TextFormField(
-                        controller: passwordController,
-                        obscureText: _isObscure,
-                        decoration: InputDecoration(
-                          hintText: 'กรอกรหัสผ่านของคุณ',
-                          filled: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _isObscure
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _isObscure = !_isObscure;
-                              });
-                            },
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'กรุณากรอกรหัสผ่าน';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 30),
-                      ButtonWidget(
-                        label: 'เข้าสู่ระบบ',
-                        onPressed: _loginFunction,
-                        backgroundColor: Colors.white,
-                        fontcolor: Colors.black,
-                      )
-                    ],
+  Widget buildContent(BuildContext context, LoginViewModel vm) {
+    return Scaffold(
+      appBar: buildAppBar(title: '', context: context),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: SingleChildScrollView(
+          child: Form(
+            key: vm.formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        TextWidget.buildText(
+                            text: context.l10n.loginTitle,
+                            fontSize: 30,
+                            isBold: true)
+                      ],
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 15),
+                TextWidget.buildText(text: context.l10n.labelEmail , fontSize: 20, isBold: true),
+                TextFormField(
+                  controller: vm.emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    hintText: context.l10n.emailHint,
+                    filled: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return context.l10n.emailRequired;
+                    }
+                    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+                      return context.l10n.emailInvalid;
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 15),
+                TextWidget.buildText(text: context.l10n.labelPassword , fontSize: 20, isBold: true),
+                TextFormField(
+                  controller: vm.passwordController,
+                  obscureText: vm.isObscure,
+                  decoration: InputDecoration(
+                    hintText: context.l10n.passwordHint,
+                    filled: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        vm.isObscure
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                      onPressed: vm.toggleObscure,
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return context.l10n.passwordRequired;
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 30),
+                ButtonWidget(
+                  label: context.l10n.loginTitle,
+                  onPressed: () {
+                    if (!vm.isBusy) _login(context, vm);
+                  },
+                  backgroundColor: Colors.white,
+                  fontcolor: Colors.black,
+                )
+              ],
             ),
-          );
-        }
-
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        );
-      },
+          ),
+        ),
+      ),
     );
   }
 }

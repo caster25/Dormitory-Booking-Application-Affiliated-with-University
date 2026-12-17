@@ -1,215 +1,134 @@
-// ignore_for_file: library_private_types_in_public_api, unused_element
+import 'package:carousel_slider/carousel_slider.dart';
+import 'package:dorm_app/core/base/base_page.dart';
+import 'package:dorm_app/core/l10n/dorm_labels.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/theme/app_colors.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
-import 'package:dorm_app/features/dormitory/presentation/views/dorm_detail_page.dart';
+import 'package:dorm_app/features/dormitory/data/datasources/dormitory_remote_datasource.dart';
+import 'package:dorm_app/features/dormitory/presentation/viewmodels/dorm_feed_vm.dart';
 import 'package:dorm_app/features/dormitory/presentation/widgets/dorm_card.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:carousel_slider/carousel_slider.dart';
-import 'package:intl/intl.dart';
 
-class FeedsScreen extends StatefulWidget {
+class FeedsScreen extends BasePage<DormFeedViewModel> {
   const FeedsScreen({super.key});
 
   @override
-  _FeedsScreenState createState() => _FeedsScreenState();
-}
-
-class _FeedsScreenState extends State<FeedsScreen> {
-  List<String> favorites = []; // สร้างรายการ favorites ใน state
+  DormFeedViewModel createViewModel(BuildContext context) =>
+      DormFeedViewModel();
 
   @override
-  void initState() {
-    super.initState();
-    _fetchFavorites();
+  Widget buildContent(BuildContext context, DormFeedViewModel vm) {
+    final l10n = context.l10n;
+    final recommended = vm.recommended;
+    return Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (recommended == null)
+              const Center(child: CircularProgressIndicator())
+            else if (recommended.isEmpty)
+              Center(child: TextWidget.buildText(text: l10n.dormNoDormitories))
+            else
+              _RecommendedCarousel(dorms: recommended),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.hotel, color: Colors.purple, size: 24),
+                  const SizedBox(width: 8),
+                  TextWidget.buildText(text: l10n.dormRecommended),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            ViewStateBuilder(
+              viewModel: vm,
+              builder: (context) => DormGrid(
+                dorms: [
+                  for (final doc in vm.all ?? const <DormDoc>[])
+                    MapEntry(doc.id, doc.data()),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
+}
 
-  Future<void> _fetchFavorites() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      final userDoc =
-          FirebaseFirestore.instance.collection('users').doc(user.uid);
-      final userSnapshot = await userDoc.get();
-      if (userSnapshot.exists) {
-        setState(() {
-          favorites = List<String>.from(userSnapshot['favorites'] ?? []);
-        });
-      }
-    }
-  }
+class _RecommendedCarousel extends StatelessWidget {
+  const _RecommendedCarousel({required this.dorms});
 
-  Future<void> _toggleFavorite(String dormId) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      final userDoc =
-          FirebaseFirestore.instance.collection('users').doc(user.uid);
-
-      final userSnapshot = await userDoc.get();
-      if (userSnapshot.exists) {
-        List<dynamic> favoritesList = userSnapshot['favorites'] ?? [];
-        if (favoritesList.contains(dormId)) {
-          favoritesList.remove(dormId); // ลบหอพักออกจากรายการโปรด
-        } else {
-          favoritesList.add(dormId); // เพิ่มหอพักเข้ารายการโปรด
-        }
-
-        await userDoc.update({'favorites': favoritesList});
-      }
-    }
-  }
+  final List<DormDoc> dorms;
 
   @override
   Widget build(BuildContext context) {
-    final formatNumber = NumberFormat('#,##0');
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(8.0), // ปรับ padding ให้เหมาะสม
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = context.l10n;
+    return CarouselSlider.builder(
+      options: CarouselOptions(height: 350, autoPlay: true, viewportFraction: 0.8),
+      itemCount: dorms.length,
+      itemBuilder: (context, index, _) {
+        final doc = dorms[index];
+        final dorm = doc.data();
+        final images = List<String>.from(dorm['imageUrl'] ?? const []);
+        return GestureDetector(
+          onTap: () => openDormDetail(context, doc.id),
+          child: Stack(
             children: [
-              // Carousel Slider for recommended dormitories
-              StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('dormitories')
-                    .where('rating', isGreaterThan: 4.5)
-                    .limit(8)
-                    .snapshots(),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  final dorms = snapshot.data!.docs;
-                  if (dorms.isNotEmpty) {
-                    return CarouselSlider.builder(
-                      options: CarouselOptions(
-                        height: 350,
-                        autoPlay: true,
-                        viewportFraction: 0.8,
-                        aspectRatio: 2.0,
-                        onPageChanged: (index, reason) {},
-                      ),
-                      itemCount: dorms.length,
-                      itemBuilder: (context, index, realIndex) {
-                        var dorm = dorms[index];
-                        String dormId = dorm.id; // Get dormId from Document ID
-
-                        return GestureDetector(
-                          onTap: () {
-                            Navigator.push(context,
-                                MaterialPageRoute(builder: (context) {
-                              return DormallDetailScreen(
-                                dormId:
-                                    dormId, // Pass dormId to the detail screen
-                              );
-                            }));
-                          },
-                          child: Stack(
-                            children: [
-                              Container(
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 6,
-                                      offset: Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: Image.network(
-                                    dorm['imageUrl'][0],
-                                    fit: BoxFit.cover,
-                                    width: double.infinity,
-                                    height: 350,
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                bottom: 16,
-                                left: 16,
-                                child: Container(
-                                  padding: const EdgeInsets.all(
-                                      10), // เพิ่ม padding เพื่อให้ข้อความไม่ติดขอบ
-                                  color: Colors.black.withOpacity(
-                                      0.6), // เปลี่ยนสีพื้นหลังให้ทึบขึ้น
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      TextWidget.buildText(
-                                          text:
-                                              '${dorm['name']} (${dorm['dormType']} ${dorm['roomType']}) ',
-                                          fontSize: 18),
-                                      const SizedBox(height: 4),
-                                      TextWidget.buildText(
-                                          text:
-                                              'ราคา: ${formatNumber.format(dorm['price'])} บาท',
-                                          color: ColorsApp.red),
-                                      const SizedBox(height: 2),
-                                      TextWidget.buildText(
-                                        text: dorm['rating'] != null &&
-                                                dorm['rating'] > 0
-                                            ? 'คะแนน ${dorm['rating'] % 1 == 0 ? dorm['rating'].toStringAsFixed(0) : dorm['rating'].toStringAsFixed(1)}/5' // แสดงคะแนนตามเงื่อนไข
-                                            : 'ยังไม่มีการรีวิว',
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    );
-                  } else {
-                    return Center(
-                        child: TextWidget.buildText(
-                      text: "No dormitories available.",
-                    ));
-                  }
-                },
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [
+                    BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 6,
+                        offset: Offset(0, 2)),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: images.isEmpty
+                      ? const SizedBox(
+                          height: 350,
+                          width: double.infinity,
+                          child: ColoredBox(color: Colors.black12))
+                      : Image.network(images.first,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: 350),
+                ),
               ),
-
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+              Positioned(
+                bottom: 16,
+                left: 16,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.start, // จัดให้อยู่กลาง
+                  padding: const EdgeInsets.all(10),
+                  color: Colors.black.withValues(alpha: 0.6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.hotel, // เลือกไอคอนที่ต้องการ
-                        color: Colors.purple, // สีของไอคอน
-                        size: 24, // ขนาดของไอคอน
-                      ),
-                      SizedBox(width: 8), // เพิ่มระยะห่างระหว่างไอคอนกับข้อความ
                       TextWidget.buildText(
-                        text: 'หอพักที่แนะนำ',
-                      )
+                          text: l10n.dormTitle(dorm), fontSize: 18),
+                      const SizedBox(height: 4),
+                      TextWidget.buildText(
+                          text: l10n.labelValue(l10n.labelPrice,
+                              l10n.unitBaht(context.formatNumber(dorm['price']))),
+                          color: ColorsApp.red),
+                      const SizedBox(height: 2),
+                      TextWidget.buildText(text: l10n.ratingText(dorm['rating'])),
                     ],
                   ),
                 ),
               ),
-
-              const SizedBox(height: 16),
-              CardDorm()
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

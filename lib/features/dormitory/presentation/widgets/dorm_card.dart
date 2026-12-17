@@ -1,137 +1,102 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/l10n/dorm_labels.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:dorm_app/core/theme/app_colors.dart';
 import 'package:dorm_app/core/widgets/text_widget.dart';
 import 'package:dorm_app/features/dormitory/presentation/views/dorm_detail_page.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
-// ignore: must_be_immutable
-class CardDorm extends StatelessWidget {
-  CardDorm ({super.key});
-  List<String> favorites = [];
+void openDormDetail(BuildContext context, String dormId) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => DormallDetailScreen(dormId: dormId)),
+  );
+}
+
+class DormGrid extends StatelessWidget {
+  const DormGrid({super.key, required this.dorms});
+
+  /// Each entry is a (document id, data) pair.
+  final List<MapEntry<String, Map<String, dynamic>>> dorms;
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('dormitories').snapshots(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        final dormitories = snapshot.data!.docs;
-
-        return GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          shrinkWrap: true,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.65,
-          ),
-          itemCount: dormitories.length,
-          itemBuilder: (context, index) {
-            var dorm = dormitories[index];
-            Map<String, dynamic> dormData = dorm.data() as Map<String, dynamic>;
-            String dormId = dorm.id;
-
-            // ส่ง context หลักเข้าไป
-            return _buildDormitoryCard(dorm, dormId, context);
-          },
-        );
-      },
+    return GridView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.65,
+      ),
+      itemCount: dorms.length,
+      itemBuilder: (context, index) =>
+          DormCard(dormId: dorms[index].key, dorm: dorms[index].value),
     );
   }
+}
 
-  Widget _buildDormitoryCard(DocumentSnapshot dorm, String dormId, BuildContext parentContext) {
-    bool isFavorite =
-        favorites.contains(dormId); // Check if the dormitory is a favorite
-    List<dynamic> images = dorm['imageUrl'];
-    final formatNumber = NumberFormat('#,##0');
+class DormCard extends StatelessWidget {
+  const DormCard({super.key, required this.dormId, required this.dorm});
+
+  final String dormId;
+  final Map<String, dynamic> dorm;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final images = List<String>.from(dorm['imageUrl'] ?? const []);
 
     return InkWell(
-      onTap: () {
-        Navigator.push(parentContext, MaterialPageRoute(builder: (context) {
-          return DormallDetailScreen(
-            dormId: dormId, // Pass dormId to the detail screen
-          );
-        }));
-      },
+      onTap: () => openDormDetail(context, dormId),
       child: Card(
-        margin:
-            const EdgeInsets.symmetric(vertical: 8.0), // Add margin for spacing
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10), // Card shape
-        ),
-        elevation: 9, // Add shadow to the card
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-
-            return Column(
-              mainAxisSize:
-                  MainAxisSize.max, // Use appropriate size for the Column
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(10)),
-                  child: Container(
-                    height: 111,
-                    decoration: BoxDecoration(
-                      image: DecorationImage(
-                        image: NetworkImage(
-                          images.isNotEmpty
-                              ? images[0]
-                              : 'URL_placeholder_image',
-                        ),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        elevation: 9,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(10)),
+              child: SizedBox(
+                height: 111,
+                width: double.infinity,
+                child: images.isEmpty
+                    ? const ColoredBox(
+                        color: Colors.black12,
+                        child: Icon(Icons.image_not_supported))
+                    : Image.network(images.first, fit: BoxFit.cover),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextWidget.buildText(
+                        text: l10n.dormTitle(dorm), fontSize: 16),
+                    const SizedBox(height: 5),
+                    TextWidget.buildText(
+                        text: l10n.labelValue(l10n.labelAvailableRooms,
+                            l10n.unitRooms(dorm['availableRooms'] ?? 0))),
+                    const SizedBox(height: 5),
+                    TextWidget.buildText(
+                        text: l10n.labelValue(l10n.labelTotalRooms,
+                            l10n.unitRooms(dorm['totalRooms'] ?? 0))),
+                    const SizedBox(height: 5),
+                    TextWidget.buildText(
+                        text: l10n.labelValue(l10n.labelPrice,
+                            l10n.unitBaht(context.formatNumber(dorm['price']))),
+                        color: ColorsApp.red),
+                    const SizedBox(height: 5),
+                    TextWidget.buildText(text: l10n.ratingText(dorm['rating'])),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: SingleChildScrollView(
-                    // Allow scrolling if needed
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TextWidget.buildText( text: 
-                                '${dorm['name']} (${dorm['dormType']} ${dorm['roomType']})', fontSize: 16
-                              ),
-                              const SizedBox(height: 5),
-                              TextWidget.buildText( text: 
-                                'จำนวนห้องที่ว่าง ${dorm['availableRooms']} ห้อง',
-                              ),
-                              const SizedBox(height: 5),
-                              TextWidget.buildText( text: 
-                                'จำนวนห้องทั้งหมด ${dorm['totalRooms']} ห้อง',
-                              ),
-                              const SizedBox(height: 5),
-                              TextWidget.buildText( text: 
-                                'ราคา: ${formatNumber.format(dorm['price'])} บาท', color: ColorsApp.red
-                              ),
-                              const SizedBox(height: 5),
-                              TextWidget.buildText( text: 
-                                dorm['rating'] != null && dorm['rating'] > 0
-                                    ? 'คะแนน ${dorm['rating'] % 1 == 0 ? dorm['rating'].toStringAsFixed(0) : dorm['rating'].toStringAsFixed(1)}/5'
-                                    : 'ยังไม่มีการรีวิว',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+              ),
+            ),
+          ],
         ),
       ),
     );

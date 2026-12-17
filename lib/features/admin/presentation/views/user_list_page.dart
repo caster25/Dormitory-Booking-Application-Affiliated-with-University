@@ -1,93 +1,55 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dorm_app/core/base/base_page.dart';
 import 'package:dorm_app/core/widgets/app_bar_widget.dart';
-import 'package:dorm_app/features/admin/presentation/views/user_detail_page.dart';
+import 'package:dorm_app/features/admin/presentation/viewmodels/user_list_vm.dart';
+import 'package:dorm_app/features/admin/presentation/widgets/admin_user_card.dart';
+import 'package:dorm_app/core/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
-class UserListScreen extends StatelessWidget {
+class UserListScreen extends BasePage<UserListViewModel> {
   const UserListScreen({super.key});
 
-  // Function to delete a user
-  Future<void> _deleteUser(BuildContext context, String userId) async {
+  @override
+  UserListViewModel createViewModel(BuildContext context) =>
+      UserListViewModel(role: 'user');
+
+  Future<void> _deleteUser(
+      BuildContext context, UserListViewModel vm, String userId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
-      await FirebaseFirestore.instance.collection('users').doc(userId).delete();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('User deleted successfully')),
+      await vm.deleteUser(userId);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.adminUserDeleted)),
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error deleting user: $e')),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.adminUserDeleteError(e))),
       );
     }
   }
 
   // Function to show confirmation dialog before deleting a user
   Future<void> _showDeleteConfirmationDialog(
-      BuildContext context, String userId) {
+      BuildContext context, UserListViewModel vm, String userId) {
     return showDialog<void>(
       context: context,
       barrierDismissible: false, // Prevent dismissing by tapping outside
-      builder: (BuildContext context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('ยืนยันการลบ'),
-          content: const Text('คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้นี้?'),
+          title: Text(context.l10n.adminDeleteUserTitle),
+          content: Text(context.l10n.adminDeleteUserMessage),
           actions: <Widget>[
             TextButton(
-              child: const Text('ยกเลิก'),
+              child: Text(context.l10n.commonCancel),
               onPressed: () {
-                Navigator.of(context).pop(); // Close the dialog
+                Navigator.of(dialogContext).pop(); // Close the dialog
               },
             ),
             TextButton(
-              child: const Text('ลบ'),
+              child: Text(context.l10n.commonDelete),
               onPressed: () {
-                _deleteUser(context, userId); // Call delete function
-                Navigator.of(context).pop(); // Close the dialog
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  // Function to block a user
-  Future<void> _blockUser(BuildContext context, String userId) async {
-    try {
-      await FirebaseFirestore.instance.collection('users').doc(userId).update({
-        'isBlocked': true, // Assuming you have a field to track block status
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('User blocked successfully')),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error blocking user: $e')),
-      );
-    }
-  }
-
-  // Function to show confirmation dialog before blocking a user
-  Future<void> _showBlockConfirmationDialog(
-      BuildContext context, String userId) {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: false, // Prevent dismissing by tapping outside
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('ยืนยันการบล็อก'),
-          content: const Text('คุณแน่ใจหรือไม่ว่าต้องการบล็อกผู้ใช้นี้?'),
-          actions: <Widget>[
-            TextButton(
-              child: const Text('ยกเลิก'),
-              onPressed: () {
-                Navigator.of(context).pop(); // Close the dialog
-              },
-            ),
-            TextButton(
-              child: const Text('บล็อก'),
-              onPressed: () {
-                _blockUser(context, userId); // Call block function
-                Navigator.of(context).pop(); // Close the dialog
+                _deleteUser(context, vm, userId); // Call delete function
+                Navigator.of(dialogContext).pop(); // Close the dialog
               },
             ),
           ],
@@ -97,89 +59,27 @@ class UserListScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildContent(BuildContext context, UserListViewModel vm) {
     return Scaffold(
-      appBar: buildAppBar(title: 'User List', context: context),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .where('role', isEqualTo: 'user') // Filter users by role 'user'
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Error loading users'));
+      appBar: buildAppBar(title: context.l10n.adminUserList, context: context),
+      body: ViewStateBuilder(
+        viewModel: vm,
+        errorBuilder: (_, __) =>
+            Center(child: Text(context.l10n.commonLoadError)),
+        builder: (context) {
+          if (vm.users.isEmpty) {
+            return Center(child: Text(context.l10n.adminNoUsers));
           }
-
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final users = snapshot.data!.docs;
-
-          if (users.isEmpty) {
-            return const Center(child: Text('No users found.'));
-          }
-
           return ListView.builder(
-            itemCount: users.length,
+            itemCount: vm.users.length,
             itemBuilder: (context, index) {
-              var user = users[index];
-
-              return Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-                child: Card(
-                  elevation: 4,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(16.0),
-                    leading: CircleAvatar(
-                      radius: 52,
-                      backgroundImage: (user['profilePictureURL'] != null &&
-                              user['profilePictureURL'] != "null" &&
-                              user['profilePictureURL']!.isNotEmpty)
-                          ? NetworkImage(user['profilePictureURL'])
-                          : null,
-                      child: (user['profilePictureURL'] == null ||
-                              user['profilePictureURL'] == "null" ||
-                              user['profilePictureURL']!.isEmpty)
-                          ? const Icon(
-                              Icons.person,
-                              size: 52,
-                              color: Colors.white,
-                            )
-                          : null,
-                    ),
-                    title: Text(
-                      user['fullname'] ?? 'No Name',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(user['email'] ?? 'No Email'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.delete),
-                          onPressed: () {
-                            _showDeleteConfirmationDialog(context,
-                                user.id); // Show delete confirmation dialog
-                          },
-                        ),
-                      ],
-                    ),
-                    onTap: () {
-                      // Navigate to user details screen
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              UserDetailsScreen(userId: user.id),
-                        ),
-                      );
-                    },
-                  ),
+              final user = vm.users[index];
+              return AdminUserCard(
+                user: user,
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete),
+                  onPressed: () =>
+                      _showDeleteConfirmationDialog(context, vm, user.id),
                 ),
               );
             },
