@@ -1,5 +1,5 @@
 name: dorm_app
-description: "A new Flutter project."
+description: "AccommoEase - Dormitory booking application affiliated with university."
 
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
@@ -17,7 +17,6 @@ dependencies:
   firebase_auth: ^5.1.4
   firebase_storage: ^12.1.3
   cupertino_icons: ^1.0.6
-  flutter_launcher_icons: ^0.13.1
   curved_navigation_bar: ^1.0.6
   ionicons: ^0.2.2
   counter_button: ^1.0.1
@@ -36,7 +35,7 @@ dependencies:
   flutter_rating_bar: ^4.0.1
   image_cropper: ^8.0.2
   dotted_border: ^2.1.0
-  intl: ^0.19.0
+  intl: ^0.20.3
   photo_view: ^0.15.0
   firebase_performance: ^0.10.0+8
   crypto: ^3.0.5
@@ -44,16 +43,19 @@ dependencies:
   permission_handler: ^11.3.1
   firebase_messaging: ^15.1.3
   flutter_local_notifications: ^17.2.3
-  mailer: ^6.2.0
   provider: ^6.1.2
+  go_router: ^18.2.1
   reorderables: ^0.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1
 
 flutter_icons:
   android: true
   image_path: "assets/images/logo/Accom.png"
-
-
-  flutter_lints: ^3.0.0
 
 
 flutter:

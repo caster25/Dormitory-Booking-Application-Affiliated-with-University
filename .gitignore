@@ -16,10 +16,9 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# VS Code: เก็บเฉพาะ launch.json ที่ทีมใช้ร่วมกัน ที่เหลือเป็นค่าส่วนตัว
+.vscode/*
+!.vscode/launch.json
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -30,6 +29,8 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+coverage/
+.fvm/
 
 # Symbolication related
 app.*.symbols
@@ -41,3 +42,24 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# ---------------------------------------------------------------------------
+# Secrets / ค่าเฉพาะเครื่อง — ห้าม commit
+# ---------------------------------------------------------------------------
+# Environment (ใช้ .env.example เป็นแม่แบบ)
+.env
+.env.*
+!.env.example
+
+# Firebase config (ดาวน์โหลดเองจาก Firebase Console)
+**/google-services.json
+**/GoogleService-Info.plist
+lib/firebase_options.dart
+.firebaserc
+firebase-debug.log
+
+# Android signing / local SDK path
+**/local.properties
+**/key.properties
+**/*.keystore
+**/*.jks
